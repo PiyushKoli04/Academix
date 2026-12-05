@@ -464,7 +464,7 @@ export function openSheet(options = {}) {
         </div>
         <div class="sheet__actions">
           ${options.headerActions || ""}
-          <button class="icon-btn icon-btn--sm icon-btn--ghost" type="button" data-sheet-close aria-label="Close">${icon("x")}</button>
+          <button class="icon-btn icon-btn--sm ${options.closeButtonClass ?? "icon-btn--ghost"}" type="button" data-sheet-close aria-label="${escapeAttr(options.closeLabel || "Close")}">${icon("x")}</button>
         </div>
       </header>
       <div class="sheet__body">${options.content || ""}</div>
@@ -495,7 +495,7 @@ export function openSheet(options = {}) {
   };
 
   const onKeydown = (event) => {
-    if (event.key === "Escape") {
+    if (event.key === "Escape" && overlayRoot.lastElementChild === backdrop) {
       event.preventDefault();
       close();
     }

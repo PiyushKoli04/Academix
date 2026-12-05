@@ -53,7 +53,7 @@ const authSequence = { value: 0 };
 const routeState = { sequence: 0, cleanup: null };
 const REDIRECT_STORAGE_KEY = "academix_redirect_target";
 let settingsUnsubscribe = null;
-let onboardingShown = false;
+let activeOnboardingSheet = null;
 let pendingAuthMessage = "";
 
 function isDeepLinkHash(hash) {
@@ -118,7 +118,7 @@ async function handleAuthState(user) {
     captureRedirectTarget();
     clearUserState();
     state.authResolved = true;
-    onboardingShown = false;
+    activeOnboardingSheet = null;
     renderAuthScreen(root);
     document.body.dataset.page = "auth";
     if (pendingAuthMessage) {
@@ -197,7 +197,6 @@ async function handleAuthState(user) {
       history.replaceState(null, "", "#/home");
     }
     await renderRoute();
-    maybeShowOnboarding();
     maybeShowInstallPrompt();
     maybePromptGooglePassword(user);
   } catch (error) {
@@ -255,12 +254,17 @@ function activeNavFor(route) {
   return "";
 }
 
+function shouldEnforceStudySetup(path) {
+  return !path.startsWith("/admin") && path !== "/terms" && path !== "/privacy";
+}
+
 async function renderRoute() {
   if (!state.user || !state.profile) return;
   const sequence = ++routeState.sequence;
   routeState.cleanup?.();
   routeState.cleanup = null;
   closeAllOverlays();
+  activeOnboardingSheet = null;
 
   let route = parseRoute();
   if (route.path === "/" || route.path === "/login") {
@@ -292,6 +296,7 @@ async function renderRoute() {
       if (sequence === routeState.sequence) {
         routeState.cleanup = combineCleanup(cleanup, trackAdImpressions(root));
         syncOfflineBanner();
+        if (shouldEnforceStudySetup(route.path)) maybeShowOnboarding();
       }
     } catch (error) {
       console.error(error);
@@ -325,6 +330,7 @@ async function renderRoute() {
       if (sequence === routeState.sequence) {
         routeState.cleanup = combineCleanup(cleanup, trackAdImpressions(main));
         syncOfflineBanner();
+        if (shouldEnforceStudySetup(route.path)) maybeShowOnboarding();
       }
       return;
     }
@@ -332,6 +338,7 @@ async function renderRoute() {
     if (!page) {
       renderNotFound(main);
       syncOfflineBanner();
+      if (shouldEnforceStudySetup(route.path)) maybeShowOnboarding();
       return;
     }
 
@@ -339,6 +346,7 @@ async function renderRoute() {
     if (sequence !== routeState.sequence) return;
     routeState.cleanup = combineCleanup(cleanup, trackAdImpressions(main));
     syncOfflineBanner();
+    if (shouldEnforceStudySetup(route.path)) maybeShowOnboarding();
   } catch (error) {
     console.error(error);
     if (sequence !== routeState.sequence) return;
@@ -475,12 +483,14 @@ function renderAccountUnavailable(message) {
         <h1>Account unavailable</h1>
         <p>${escapeHtml(message)} If you think this is a mistake, contact your Academix administrator.</p>
         <div class="blocked-card__actions">
-          <button class="btn btn--primary" type="button" id="blocked-signout">Sign out</button>
+          <button class="btn btn--primary" type="button" id="blocked-reload">${icon("refresh-cw", "icon--xs")} Reload</button>
+          <button class="btn btn--white" type="button" id="blocked-signout">Sign out</button>
           <a class="btn btn--white" href="mailto:${escapeHtml(state.settings?.contactEmail || "")}">Contact administrator</a>
         </div>
       </section>
     </main>
   `;
+  root.querySelector("#blocked-reload")?.addEventListener("click", () => window.location.reload());
   root.querySelector("#blocked-signout")?.addEventListener("click", () => signOutUser());
 }
 
@@ -529,35 +539,42 @@ function renderNotFound(main) {
   </div>`;
 }
 
+function hasCompletedStudySetup(profile) {
+  if (!profile) return false;
+  const yearId = String(profile.yearId || "").trim();
+  const branchId = String(profile.branchId || "").trim();
+  if (!yearId || !branchId || profile.termsAccepted !== true) return false;
+  if (state.years.length && !state.years.some((year) => year.id === yearId)) return false;
+  if (state.branches.length && !state.branches.some((branch) => branch.id === branchId)) return false;
+  return true;
+}
+
+function isOnboardingOpen() {
+  return Boolean(activeOnboardingSheet?.element?.isConnected);
+}
+
 function maybeShowOnboarding() {
   const profile = state.profile;
-  if (!profile || onboardingShown) return;
+  if (!state.user || !profile || isOnboardingOpen()) return null;
+  if (hasCompletedStudySetup(profile)) return null;
+  if (!state.years.length || !state.branches.length) return null;
 
-  const uid = profile.uid || state.user?.uid;
-  let termsAccepted = Boolean(profile.termsAccepted);
-  if (!termsAccepted && uid) {
-    try {
-      if (localStorage.getItem(`academix_terms_${uid}`) === "true") termsAccepted = true;
-    } catch { }
-  }
-
-  if (profile.branchId && profile.yearId && termsAccepted) return;
-  if (!state.years.length || !state.branches.length) return;
-  if (location.hash.startsWith("#/viewer/")) return;
-
-  onboardingShown = true;
-  const firstYear = state.years.find((year) => year.id === (profile.yearId || state.selection.yearId)) || state.years[0];
-  let selectedYear = profile.yearId || firstYear?.id || "";
-  let selectedBranch = profile.branchId || state.branches.find((branch) => branch.id === (profile.branchId || state.selection.branchId))?.id || "";
-  let acceptedTerms = termsAccepted;
+  let selectedYear = state.years.find((year) => year.id === profile.yearId)?.id || "";
+  let selectedBranch = state.branches.find((branch) => branch.id === profile.branchId)?.id || "";
+  let acceptedTerms = profile.termsAccepted === true;
 
   const sheet = openSheet({
     title: "Make Academix yours",
     subtitle: "Confirm your study setup and accept the terms to get started.",
     closeOnBackdrop: false,
+    closeLabel: "Cancel",
+    closeButtonClass: "",
+    onClose() {
+      if (activeOnboardingSheet === sheet) activeOnboardingSheet = null;
+    },
     content: `<div class="onboarding-intro">
         <h3 class="onboarding-intro__title"><span class="fw-light">Welcome to</span> <strong>Academix.</strong></h3>
-        <p class="onboarding-intro__text">Choose your current year and branch. You can change this anytime in Profile.</p>
+        <p class="onboarding-intro__text">Choose your current year and branch, and accept the terms to continue. You can change your year and branch anytime in Profile.</p>
       </div>
       <div class="onboarding-section">
         <span class="filter-group__label">Your year</span>
@@ -646,10 +663,13 @@ function maybeShowOnboarding() {
             termsAccepted: true,
             termsAcceptedAt: now,
           };
-          onboardingShown = true;
+          activeOnboardingSheet = null;
           close();
           toast("Your study setup is ready. Welcome to Academix!", { type: "success" });
-          renderRoute();
+          const currentPath = parseRoute().path;
+          if (currentPath === "/home" || currentPath === "/" || currentPath === "/library" || currentPath === "/profile") {
+            renderRoute();
+          }
         } catch (error) {
           setButtonLoading(saveButton, false);
           toast(error?.message || "Your preferences could not be saved.", { type: "error" });
@@ -657,6 +677,7 @@ function maybeShowOnboarding() {
       });
     },
   });
+  activeOnboardingSheet = sheet;
   return sheet;
 }
 
