@@ -27,7 +27,8 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import { db } from "./firebase.js";
 import { escapeAttr, escapeHtml, friendlyAuthError, icon, openSheet, setButtonLoading, toast } from "./ui.js";
-import { clearUserState, isDeepLinkHash, peekRedirectTarget, state } from "./state.js";
+import { clearUserState, state } from "./state.js";
+import { isDeepLinkHash, peekRedirectTarget } from "./services/redirect.js";
 import { isNativeApp, onBrowserAuth, openBrowserLogin } from "./native.js";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

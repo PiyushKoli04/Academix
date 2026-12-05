@@ -1,4 +1,4 @@
-const CACHE_VERSION = "academix-v26";
+const CACHE_VERSION = "academix-v27";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const FONT_CACHE = `${CACHE_VERSION}-fonts`;
 
@@ -24,6 +24,7 @@ const APP_SHELL = [
   "./js/db.js",
   "./js/seed.js",
   "./js/services/driveUpload.js",
+  "./js/services/redirect.js",
   "./js/services/seoTrigger.js",
   "./js/pages/home.js",
   "./js/pages/library.js",
@@ -92,7 +93,11 @@ self.addEventListener("fetch", (event) => {
 async function networkFirst(request, fallbackUrl) {
   const cache = await caches.open(STATIC_CACHE);
   try {
-    const response = await fetch(request);
+    const url = new URL(request.url);
+    const fetchTarget = request.mode !== "navigate" && /\.(?:js|css|json)$/i.test(url.pathname)
+      ? new Request(request, { cache: "no-cache" })
+      : request;
+    const response = await fetch(fetchTarget);
     if (response && response.ok) cache.put(request, response.clone());
     return response;
   } catch {

@@ -26,18 +26,20 @@ import { avatarHTML, closeAllOverlays, escapeAttr, escapeHtml, icon, openSheet, 
 import { openLegalSheet, renderPrivacy, renderTerms } from "./legal.js";
 import {
   clearUserState,
-  consumeRedirectTarget,
   dismissInstallPrompt,
   ensureValidSelection,
   initTheme,
   isAdmin,
-  isDeepLinkHash,
   isInstallDismissed,
-  peekRedirectTarget,
-  saveRedirectTarget,
   setSelection,
   state,
 } from "./state.js";
+import {
+  consumeRedirectTarget,
+  isDeepLinkHash,
+  peekRedirectTarget,
+  saveRedirectTarget,
+} from "./services/redirect.js";
 import { renderHome } from "./pages/home.js";
 import { renderLibrary } from "./pages/library.js";
 import { renderSubject } from "./pages/subject.js";

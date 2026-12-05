@@ -2,9 +2,7 @@ const KEYS = {
   selection: "academix:selection",
   lastView: "academix:last-view",
   installDismissed: "academix:install-dismissed",
-  redirectTarget: "academix:redirect-target",
 };
-const REDIRECT_TTL_MS = 30 * 60 * 1000;
 
 function readJSON(key, fallback) {
   try {
@@ -165,46 +163,4 @@ export function isAdmin(profile = state.profile) {
 export function currentSelectionKey() {
   const selection = getEffectiveSelection();
   return `${selection.yearId}|${selection.semester}|${selection.branchId}`;
-}
-
-export function isDeepLinkHash(hash) {
-  if (!hash || typeof hash !== "string" || !hash.startsWith("#/")) return false;
-  const normalized = hash.split("?")[0].replace(/\/+$/, "") || "#/";
-  return !["#", "#/", "#/home", "#/login", "#/auth", "#/install-app"].includes(normalized);
-}
-
-export function saveRedirectTarget(hash) {
-  if (!isDeepLinkHash(hash)) return;
-  try {
-    sessionStorage.setItem(KEYS.redirectTarget, hash);
-  } catch { }
-  writeJSON(KEYS.redirectTarget, { hash, savedAt: Date.now() });
-}
-
-export function peekRedirectTarget() {
-  try {
-    const sessionValue = sessionStorage.getItem(KEYS.redirectTarget) || "";
-    if (isDeepLinkHash(sessionValue)) return sessionValue;
-  } catch { }
-  const stored = readJSON(KEYS.redirectTarget, null);
-  if (stored?.hash && isDeepLinkHash(stored.hash)) {
-    const fresh = !stored.savedAt || Date.now() - Number(stored.savedAt) <= REDIRECT_TTL_MS;
-    if (fresh) return stored.hash;
-  }
-  return "";
-}
-
-export function clearRedirectTarget() {
-  try {
-    sessionStorage.removeItem(KEYS.redirectTarget);
-  } catch { }
-  try {
-    localStorage.removeItem(KEYS.redirectTarget);
-  } catch { }
-}
-
-export function consumeRedirectTarget() {
-  const target = peekRedirectTarget();
-  clearRedirectTarget();
-  return target;
 }

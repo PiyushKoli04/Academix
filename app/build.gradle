@@ -14,22 +14,48 @@ android {
         versionName "1.0.0"
     }
 
+    def keystoreProps = new Properties()
+    def keystorePropsFile = rootProject.file('keystore.properties')
+    if (keystorePropsFile.exists()) {
+        keystorePropsFile.withInputStream { keystoreProps.load(it) }
+    }
+
+    def resolveSigningProp = { String propKey, String envKey, String fallback = '' ->
+        (project.findProperty(propKey)
+            ?: System.getenv(envKey)
+            ?: keystoreProps.getProperty(propKey)
+            ?: fallback) as String
+    }
+
+    def customStorePath = resolveSigningProp('ACADEMIX_STORE_FILE', 'ANDROID_KEYSTORE_PATH', 'academix.keystore')
+    def customStoreFile = file(customStorePath)
+    def customStorePassword = resolveSigningProp('ACADEMIX_STORE_PASSWORD', 'ANDROID_KEYSTORE_PASSWORD')
+    def customKeyAlias = resolveSigningProp('ACADEMIX_KEY_ALIAS', 'ANDROID_KEY_ALIAS')
+    def customKeyPassword = resolveSigningProp('ACADEMIX_KEY_PASSWORD', 'ANDROID_KEY_PASSWORD', customStorePassword)
+    def hasCustomSigning = customStoreFile.exists() && !customStorePassword.isEmpty() && !customKeyAlias.isEmpty() && !customKeyPassword.isEmpty()
+
     signingConfigs {
-        academix {
-            storeFile file('academix.keystore')
-            storePassword 'academix-keystore'
-            keyAlias 'academix'
-            keyPassword 'academix-keystore'
+        if (hasCustomSigning) {
+            academix {
+                storeFile customStoreFile
+                storePassword customStorePassword
+                keyAlias customKeyAlias
+                keyPassword customKeyPassword
+            }
         }
     }
 
     buildTypes {
         debug {
-            signingConfig signingConfigs.academix
+            if (hasCustomSigning) {
+                signingConfig signingConfigs.academix
+            }
         }
         release {
             minifyEnabled false
-            signingConfig signingConfigs.academix
+            if (hasCustomSigning) {
+                signingConfig signingConfigs.academix
+            }
         }
     }
 
