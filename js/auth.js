@@ -27,7 +27,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import { db } from "./firebase.js";
 import { escapeAttr, escapeHtml, friendlyAuthError, icon, openSheet, setButtonLoading, toast } from "./ui.js";
-import { clearUserState, state } from "./state.js";
+import { clearUserState, isDeepLinkHash, peekRedirectTarget, state } from "./state.js";
 import { isNativeApp, onBrowserAuth, openBrowserLogin } from "./native.js";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -62,49 +62,70 @@ export function observeAuth(callback) {
   return onAuthStateChanged(auth, callback);
 }
 
-export async function ensureUserDocument(user) {
-  if (!user) return null;
+const pendingUserDocs = new Map();
+
+function isTransientAuthPermissionError(error) {
+  const code = error?.code || "";
+  return code === "permission-denied" || code === "unauthenticated";
+}
+
+async function resolveOrCreateUserDocument(user, attempt = 0) {
   const ref = userRef(user.uid);
-  let snapshot;
   try {
-    snapshot = await getDoc(ref);
+    const snapshot = await getDoc(ref);
+    if (!snapshot.exists()) {
+      const payload = {
+        name: user.displayName || user.email?.split("@")[0] || "Student",
+        email: user.email || "",
+        photoURL: user.photoURL || "",
+        role: "user",
+        blocked: false,
+        branchId: "",
+        yearId: "",
+        bookmarks: [],
+        recentlyViewed: [],
+        completedModules: {},
+        createdAt: serverTimestamp(),
+        lastLogin: serverTimestamp(),
+      };
+      try {
+        await setDoc(ref, payload);
+        return { uid: user.uid, ...payload, createdAt: new Date(), lastLogin: new Date() };
+      } catch (writeError) {
+        if (writeError?.code === "already-exists") {
+          const retry = await getDoc(ref);
+          return retry.exists() ? { uid: user.uid, ...retry.data() } : null;
+        }
+        throw writeError;
+      }
+    }
+
+    const profile = { uid: user.uid, ...snapshot.data() };
+    updateDoc(ref, { lastLogin: serverTimestamp() }).catch(() => {
+      // Non-critical presence update; do not block app entry.
+    });
+    return profile;
   } catch (error) {
-    if (error?.code === "permission-denied") throw error;
+    if (attempt < 2 && isTransientAuthPermissionError(error) && auth?.currentUser?.uid === user.uid) {
+      await user.getIdToken(true).catch(() => {});
+      await new Promise((resolve) => window.setTimeout(resolve, 350 * (attempt + 1)));
+      return resolveOrCreateUserDocument(user, attempt + 1);
+    }
     throw error;
   }
+}
 
-  if (!snapshot.exists()) {
-    const payload = {
-      name: user.displayName || user.email?.split("@")[0] || "Student",
-      email: user.email || "",
-      photoURL: user.photoURL || "",
-      role: "user",
-      blocked: false,
-      branchId: "",
-      yearId: "",
-      bookmarks: [],
-      recentlyViewed: [],
-      completedModules: {},
-      createdAt: serverTimestamp(),
-      lastLogin: serverTimestamp(),
-    };
-    try {
-      await setDoc(ref, payload);
-      return { uid: user.uid, ...payload, createdAt: new Date(), lastLogin: new Date() };
-    } catch (error) {
-      if (error?.code === "already-exists") {
-        const retry = await getDoc(ref);
-        return retry.exists() ? { uid: user.uid, ...retry.data() } : null;
-      }
-      throw error;
+export async function ensureUserDocument(user) {
+  if (!user?.uid) return null;
+  const existing = pendingUserDocs.get(user.uid);
+  if (existing) return existing;
+  const task = resolveOrCreateUserDocument(user).finally(() => {
+    if (pendingUserDocs.get(user.uid) === task) {
+      pendingUserDocs.delete(user.uid);
     }
-  }
-
-  const profile = { uid: user.uid, ...snapshot.data() };
-  updateDoc(ref, { lastLogin: serverTimestamp() }).catch(() => {
-    // Non-critical presence update; do not block app entry.
   });
-  return profile;
+  pendingUserDocs.set(user.uid, task);
+  return task;
 }
 
 export async function refreshCurrentUser() {
@@ -135,6 +156,21 @@ export async function updateOwnProfile(uid, patch) {
   if (auth.currentUser && allowed.name) {
     updateProfile(auth.currentUser, { displayName: allowed.name }).catch(() => {});
   }
+}
+
+async function sendVerificationEmail(user) {
+  const targetHash = isDeepLinkHash(location.hash) ? location.hash : peekRedirectTarget();
+  const canUseRedirectUrl = /^https?:$/i.test(location.protocol) && targetHash;
+  if (canUseRedirectUrl) {
+    const continueUrl = `${location.origin}${location.pathname}${targetHash}`;
+    try {
+      await sendEmailVerification(user, { url: continueUrl, handleCodeInApp: false });
+      return;
+    } catch {
+      // Fall back to default verification email if continue URL is rejected.
+    }
+  }
+  await sendEmailVerification(user);
 }
 
 // Android app: the browser sign-in page hands back a Google token.
@@ -748,7 +784,7 @@ export function renderAuthScreen(root) {
         const credential = await createUserWithEmailAndPassword(auth, email, password);
         await updateProfile(credential.user, { displayName: name }).catch(() => {});
         await ensureUserDocument({ ...credential.user, displayName: name });
-        await sendEmailVerification(credential.user).catch(() => {
+        await sendVerificationEmail(credential.user).catch(() => {
           toast("Account created. We couldn’t send the verification email yet.", { type: "info" });
         });
       } else {
@@ -787,6 +823,7 @@ export function renderVerificationScreen(root, user, options = {}) {
     try {
       await user.reload();
       if (auth.currentUser?.emailVerified) {
+        await auth.currentUser.getIdToken(true).catch(() => {});
         toast("Email verified. Welcome to Academix.", { type: "success" });
         options.onVerified?.();
       } else {
@@ -802,7 +839,7 @@ export function renderVerificationScreen(root, user, options = {}) {
   resendButton?.addEventListener("click", async () => {
     setButtonLoading(resendButton, true, "Sending email");
     try {
-      await sendEmailVerification(user);
+      await sendVerificationEmail(user);
       toast("Verification email sent. Check your inbox.", { type: "success" });
     } catch (error) {
       toast(friendlyAuthError(error), { type: "error" });

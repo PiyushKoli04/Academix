@@ -44,7 +44,9 @@ export async function renderViewer(root, context) {
 
   const subject = fileDoc.subjectId ? await fetchSubject(fileDoc.subjectId).catch(() => null) : null;
   const ads = !isContribution && state.settings?.adsEnabled ? await fetchActiveAds().catch(() => []) : [];
-  if (!location.hash.startsWith(`#/viewer/${docId}`)) return () => {};
+  if (!location.hash.startsWith("#/viewer/")) return () => {};
+  const activeDocSegment = decodeURIComponent((location.hash.slice(9).split("?")[0] || "").replace(/\/+$/, ""));
+  if (activeDocSegment !== docId) return () => {};
 
   const previewUrl = getPreviewUrl(fileDoc.driveFileId);
   if (!previewUrl || !isValidDriveId(fileDoc.driveFileId)) {

@@ -12,10 +12,12 @@ import {
   updateOwnProfile,
 } from "./auth.js";
 import {
+  fetchAllSubjects,
   fetchBranches,
   fetchContributors,
   fetchSettings,
   fetchYears,
+  invalidateCache,
   recordAdClick,
   recordAdImpression,
   subscribeSettings,
@@ -24,11 +26,15 @@ import { avatarHTML, closeAllOverlays, escapeAttr, escapeHtml, icon, openSheet, 
 import { openLegalSheet, renderPrivacy, renderTerms } from "./legal.js";
 import {
   clearUserState,
+  consumeRedirectTarget,
   dismissInstallPrompt,
   ensureValidSelection,
   initTheme,
   isAdmin,
+  isDeepLinkHash,
   isInstallDismissed,
+  peekRedirectTarget,
+  saveRedirectTarget,
   setSelection,
   state,
 } from "./state.js";
@@ -51,19 +57,39 @@ import { renderUsers } from "./pages/admin/users.js";
 const root = document.getElementById("app");
 const authSequence = { value: 0 };
 const routeState = { sequence: 0, cleanup: null };
-const REDIRECT_STORAGE_KEY = "academix_redirect_target";
 let settingsUnsubscribe = null;
 let activeOnboardingSheet = null;
 let pendingAuthMessage = "";
 
-function isDeepLinkHash(hash) {
-  return Boolean(hash && hash.startsWith("#/") && !["#/", "#/home", "#/login", "#/auth"].includes(hash));
+function normalizeRedirectTarget(raw) {
+  const value = String(raw || "").trim();
+  if (!value) return "";
+  if (value.startsWith("#/")) return value;
+  if (value.startsWith("/#/")) return value.slice(1);
+  if (value.startsWith("/notes/")) return `#${value}`;
+  return "";
 }
 
 function captureRedirectTarget() {
+  try {
+    const queryRedirect = normalizeRedirectTarget(new URLSearchParams(location.search).get("redirect"));
+    if (isDeepLinkHash(queryRedirect)) {
+      saveRedirectTarget(queryRedirect);
+      return;
+    }
+  } catch { }
+
   if (isDeepLinkHash(location.hash)) {
+    saveRedirectTarget(location.hash);
+    return;
+  }
+
+  if ((!location.hash || ["#/", "#/login", "#/auth"].includes(location.hash)) && !peekRedirectTarget() && document.referrer) {
     try {
-      sessionStorage.setItem(REDIRECT_STORAGE_KEY, location.hash);
+      const ref = new URL(document.referrer);
+      if (ref.origin === location.origin && ref.pathname.startsWith("/notes/") && ref.pathname !== "/notes/") {
+        saveRedirectTarget(`#${ref.pathname}`);
+      }
     } catch { }
   }
 }
@@ -105,6 +131,48 @@ async function bootstrap() {
   });
 }
 
+async function loadAuthenticatedSession(user, sequence, attempt = 0) {
+  try {
+    const profile = await ensureUserDocument(user);
+    if (sequence !== authSequence.value) return null;
+    if (!profile) throw new Error("Your Academix profile could not be loaded.");
+    if (!profile.uid) profile.uid = user.uid;
+
+    const results = await Promise.allSettled([
+      fetchBranches(),
+      fetchContributors(),
+      fetchSettings(),
+      fetchYears(),
+    ]);
+    if (sequence !== authSequence.value) return null;
+
+    const [branchesResult, contributorsResult, settingsResult, yearsResult] = results;
+    if (branchesResult.status === "rejected" || yearsResult.status === "rejected") {
+      throw branchesResult.status === "rejected" ? branchesResult.reason : yearsResult.reason;
+    }
+
+    return {
+      profile,
+      branches: branchesResult.status === "fulfilled" ? branchesResult.value : [],
+      contributors: contributorsResult.status === "fulfilled" ? contributorsResult.value : [],
+      settings: settingsResult.status === "fulfilled" ? settingsResult.value : { adsEnabled: false, version: "1.0.0" },
+      years: yearsResult.status === "fulfilled" ? yearsResult.value : [],
+    };
+  } catch (error) {
+    const code = error?.code || "";
+    const isTransientPermission = code === "permission-denied" || code === "unauthenticated";
+    if (attempt < 2 && isTransientPermission && sequence === authSequence.value) {
+      await user.getIdToken(true).catch(() => {});
+      invalidateCache("branches");
+      invalidateCache("years");
+      await new Promise((resolve) => window.setTimeout(resolve, 350 * (attempt + 1)));
+      if (sequence !== authSequence.value) return null;
+      return loadAuthenticatedSession(user, sequence, attempt + 1);
+    }
+    throw error;
+  }
+}
+
 async function handleAuthState(user) {
   const sequence = ++authSequence.value;
   routeState.sequence += 1;
@@ -130,6 +198,7 @@ async function handleAuthState(user) {
 
   state.user = user;
   if (needsEmailVerification(user)) {
+    captureRedirectTarget();
     state.profile = null;
     state.authResolved = true;
     renderVerificationScreen(root, user, {
@@ -140,41 +209,27 @@ async function handleAuthState(user) {
   }
 
   try {
-    const profile = await ensureUserDocument(user);
-    if (sequence !== authSequence.value) return;
-    if (!profile) throw new Error("Your Academix profile could not be loaded.");
-    if (!profile.uid) profile.uid = user.uid;
+    const loaded = await loadAuthenticatedSession(user, sequence);
+    if (!loaded || sequence !== authSequence.value) return;
+
+    const { profile, branches, contributors, settings, years } = loaded;
     if (profile.blocked) {
       renderAccountUnavailable("This account has been blocked by an administrator.");
       return;
     }
     state.profile = profile;
     state.authResolved = true;
-
-    const results = await Promise.allSettled([
-      fetchBranches(),
-      fetchContributors(),
-      fetchSettings(),
-      fetchYears(),
-    ]);
-    if (sequence !== authSequence.value) return;
-
-    const [branchesResult, contributorsResult, settingsResult, yearsResult] = results;
-    state.branches = branchesResult.status === "fulfilled" ? branchesResult.value : [];
-    state.contributors = contributorsResult.status === "fulfilled" ? contributorsResult.value : [];
-    state.settings = settingsResult.status === "fulfilled" ? settingsResult.value : { adsEnabled: false, version: "1.0.0" };
-    state.years = yearsResult.status === "fulfilled" ? yearsResult.value : [];
-
-    if (branchesResult.status === "rejected" || yearsResult.status === "rejected") {
-      throw branchesResult.status === "rejected" ? branchesResult.reason : yearsResult.reason;
-    }
+    state.branches = branches;
+    state.contributors = contributors;
+    state.settings = settings;
+    state.years = years;
 
     ensureValidSelection();
-    settingsUnsubscribe = subscribeSettings((settings) => {
+    settingsUnsubscribe = subscribeSettings((nextSettings) => {
       const previous = state.settings;
-      state.settings = settings;
-      if (previous?.adsEnabled && !settings.adsEnabled) removeAllAds();
-      if (settings.adsEnabled) document.documentElement.dataset.ads = "on";
+      state.settings = nextSettings;
+      if (previous?.adsEnabled && !nextSettings.adsEnabled) removeAllAds();
+      if (nextSettings.adsEnabled) document.documentElement.dataset.ads = "on";
       else delete document.documentElement.dataset.ads;
     }, (error) => {
       console.warn("Settings listener stopped.", error);
@@ -185,16 +240,17 @@ async function handleAuthState(user) {
       pendingAuthMessage = "";
     }
 
-    let redirectTarget = "";
-    try {
-      redirectTarget = sessionStorage.getItem(REDIRECT_STORAGE_KEY) || "";
-      if (redirectTarget) sessionStorage.removeItem(REDIRECT_STORAGE_KEY);
-    } catch { }
+    const redirectTarget = consumeRedirectTarget();
+    const targetHash = isDeepLinkHash(location.hash)
+      ? location.hash
+      : isDeepLinkHash(redirectTarget)
+        ? redirectTarget
+        : !location.hash || ["#/", "#/login", "#/auth"].includes(location.hash)
+          ? "#/home"
+          : location.hash;
 
-    if (isDeepLinkHash(redirectTarget) && !isDeepLinkHash(location.hash)) {
-      history.replaceState(null, "", redirectTarget);
-    } else if (!location.hash || ["#/", "#/login", "#/auth"].includes(location.hash)) {
-      history.replaceState(null, "", "#/home");
+    if (targetHash !== location.hash) {
+      history.replaceState(null, "", targetHash);
     }
     await renderRoute();
     maybeShowInstallPrompt();
@@ -254,6 +310,66 @@ function activeNavFor(route) {
   return "";
 }
 
+function safeDecodeSegment(segment) {
+  try {
+    return decodeURIComponent(segment || "");
+  } catch {
+    return String(segment || "");
+  }
+}
+
+function toSeoSlug(text) {
+  return String(text || "")
+    .toLowerCase()
+    .replace(/&/g, "-and-")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/-{2,}/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+async function resolveNotesDeepLink(segments) {
+  if (segments[0] !== "notes") return null;
+  if (segments.length === 1) return { hash: "#/library" };
+  if (segments[1] === "branch" && segments[2]) {
+    const branchSlug = toSeoSlug(safeDecodeSegment(segments[2]));
+    const branch = state.branches.find((item) => {
+      const primary = toSeoSlug(item.name);
+      const shortSlug = toSeoSlug(item.shortName);
+      return branchSlug === primary || branchSlug === shortSlug || (shortSlug && branchSlug.startsWith(`${primary}-`));
+    });
+    if (branch) {
+      const year = state.years.find((item) => item.id === branch.yearId) || state.years.find((item) => item.id === state.selection?.yearId) || state.years[0];
+      setSelection({
+        branchId: branch.id,
+        ...(year ? { yearId: year.id } : {}),
+      });
+    }
+    return { hash: "#/library" };
+  }
+
+  const subjectSlug = toSeoSlug(safeDecodeSegment(segments[1]));
+  const subjects = await fetchAllSubjects().catch(() => []);
+  const match = subjects.find((item) => {
+    const nameSlug = toSeoSlug(item.name);
+    const codeSlug = toSeoSlug(item.code || item.id);
+    const idSlug = toSeoSlug(item.id);
+    return (
+      subjectSlug === nameSlug ||
+      subjectSlug === idSlug ||
+      (codeSlug && subjectSlug === `${nameSlug}-${codeSlug}`) ||
+      (idSlug && subjectSlug === `${nameSlug}-${idSlug}`)
+    );
+  }) || subjects.find((item) => {
+    const nameSlug = toSeoSlug(item.name);
+    return nameSlug && subjectSlug.startsWith(`${nameSlug}-`);
+  });
+
+  if (match) {
+    return { hash: `#/subject/${encodeURIComponent(match.id)}`, subjectId: match.id };
+  }
+  return { hash: "#/library", notFoundMessage: "That subject slug changed. Showing the live library instead." };
+}
+
 function shouldEnforceStudySetup(path) {
   return !path.startsWith("/admin") && path !== "/terms" && path !== "/privacy";
 }
@@ -283,7 +399,7 @@ async function renderRoute() {
   }
 
   if (route.segments[0] === "viewer") {
-    const docId = route.segments[1] || "";
+    const docId = safeDecodeSegment(route.segments[1]);
     document.body.dataset.page = "viewer";
     root.innerHTML = "";
     try {
@@ -324,8 +440,19 @@ async function renderRoute() {
 
   const page = pageForRoute(route.path);
   try {
+    if (route.segments[0] === "notes") {
+      const resolved = await resolveNotesDeepLink(route.segments);
+      if (sequence !== routeState.sequence) return;
+      if (resolved?.hash) {
+        if (resolved.notFoundMessage) toast(resolved.notFoundMessage, { type: "info" });
+        history.replaceState(null, "", resolved.hash);
+        await renderRoute();
+        return;
+      }
+    }
+
     if (route.segments[0] === "subject") {
-      const subjectId = route.segments[1] || "";
+      const subjectId = safeDecodeSegment(route.segments[1]);
       const cleanup = await renderSubject(main, { ...route, subjectId, state });
       if (sequence === routeState.sequence) {
         routeState.cleanup = combineCleanup(cleanup, trackAdImpressions(main));

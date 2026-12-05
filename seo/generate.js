@@ -1240,7 +1240,7 @@ function headerHTML(active = 'notes') {
   return `
   <div class="seo-topbar-wrap">
     <header class="seo-topbar">
-      <a href="${DOMAIN}/#/home" class="brand-link" aria-label="Academix Home">
+      <a href="/#/home" class="brand-link" aria-label="Academix Home">
         <span class="brand-mark"><img src="/icons/icon-192.png" alt="Academix" width="38" height="38" /></span>
         <span>
           <span class="brand-wordmark">Academix</span>
@@ -1248,10 +1248,10 @@ function headerHTML(active = 'notes') {
         </span>
       </a>
       <nav class="top-nav" aria-label="Primary">
-        <a href="${DOMAIN}/#/home">Home</a>
-        <a href="${DOMAIN}/#/library">Library</a>
-        <a href="${DOMAIN}/notes/" class="${active === 'notes' ? 'is-active' : ''}">All Notes</a>
-        <a href="${DOMAIN}/#/about">About</a>
+        <a href="/#/home">Home</a>
+        <a href="/#/library">Library</a>
+        <a href="/notes/" class="${active === 'notes' ? 'is-active' : ''}">All Notes</a>
+        <a href="/#/about">About</a>
       </nav>
     </header>
   </div>`;
@@ -1260,10 +1260,10 @@ function headerHTML(active = 'notes') {
 function mobileDockHTML(active = 'notes') {
   return `
   <nav class="mobile-dock" aria-label="Mobile Navigation">
-    <a href="${DOMAIN}/#/home">${SVG_HOME}<span>Home</span></a>
-    <a href="${DOMAIN}/#/library">${SVG_LIBRARY}<span>Library</span></a>
-    <a href="${DOMAIN}/notes/" class="${active === 'notes' ? 'is-active' : ''}">${SVG_BOOK}<span>Notes</span></a>
-    <a href="${DOMAIN}/#/about">${SVG_INFO}<span>About</span></a>
+    <a href="/#/home">${SVG_HOME}<span>Home</span></a>
+    <a href="/#/library">${SVG_LIBRARY}<span>Library</span></a>
+    <a href="/notes/" class="${active === 'notes' ? 'is-active' : ''}">${SVG_BOOK}<span>Notes</span></a>
+    <a href="/#/about">${SVG_INFO}<span>About</span></a>
   </nav>`;
 }
 
@@ -1273,12 +1273,12 @@ function footerHTML() {
   <footer class="site-footer">
     <span>&copy; ${year} Academix — Free Engineering Notes Library</span>
     <div class="footer-links">
-      <a href="${DOMAIN}/#/home">Open App</a>
-      <a href="${DOMAIN}/#/library">Library</a>
-      <a href="${DOMAIN}/notes/">All Notes</a>
-      <a href="${DOMAIN}/#/about">About</a>
-      <a href="${DOMAIN}/#/terms">Terms</a>
-      <a href="${DOMAIN}/#/privacy">Privacy</a>
+      <a href="/#/home">Open App</a>
+      <a href="/#/library">Library</a>
+      <a href="/notes/">All Notes</a>
+      <a href="/#/about">About</a>
+      <a href="/#/terms">Terms</a>
+      <a href="/#/privacy">Privacy</a>
     </div>
   </footer>`;
 }
@@ -1423,7 +1423,7 @@ function buildSubjectPage(subject, slug, yearsMap, branchesMap, relatedSubjects,
                 d.description || '',
               ].filter(Boolean);
               return `
-              <a class="helping-row" href="${DOMAIN}/#/viewer/${encodeURIComponent(d.id)}">
+              <a class="helping-row" href="/#/viewer/${encodeURIComponent(d.id)}">
                 <span class="helping-row__icon helping-row__icon--${esc(type)}">${SVG_FILE}</span>
                 <span class="helping-row__copy">
                   <span class="helping-row__title">${esc(d.title || meta.label)}</span>
@@ -1460,7 +1460,7 @@ function buildSubjectPage(subject, slug, yearsMap, branchesMap, relatedSubjects,
       <section style="margin-top:28px">
         <div class="section-head">
           <h2>Related subjects</h2>
-          <a href="${DOMAIN}/notes/" class="section-head__meta" style="font-weight:600;color:var(--ink)">Browse all →</a>
+          <a href="/notes/" class="section-head__meta" style="font-weight:600;color:var(--ink)">Browse all →</a>
         </div>
         <div class="subject-list">
           ${relatedSubjects
@@ -1472,7 +1472,7 @@ function buildSubjectPage(subject, slug, yearsMap, branchesMap, relatedSubjects,
               const rMods = Array.isArray(r.modules) ? r.modules.length : 0;
               const rDocs = Array.isArray(r._documents) ? r._documents.length : 0;
               return `
-              <a class="subject-row" href="${DOMAIN}/notes/${rSlug}/" style="--subject-color:${rColor}">
+              <a class="subject-row" href="/notes/${rSlug}/" style="--subject-color:${rColor}">
                 <span class="subject-row__badge">${SVG_BOOK}<span>${rMods} mods</span></span>
                 <span class="subject-row__copy">
                   <span class="subject-row__eyebrow">${esc(r.code || 'SUBJECT')}${rYear ? ` · ${esc(rYear.name)}` : ''}${r.semester ? ` · Sem ${r.semester}` : ''}</span>
@@ -1527,15 +1527,15 @@ function buildSubjectPage(subject, slug, yearsMap, branchesMap, relatedSubjects,
 
   <main class="page-shell">
     <div class="detail-topbar">
-      <a class="icon-btn" href="${DOMAIN}/notes/" aria-label="Back to notes catalog">${SVG_ARROW_LEFT}</a>
+      <a class="icon-btn" href="/notes/" aria-label="Back to notes catalog">${SVG_ARROW_LEFT}</a>
       <nav aria-label="Breadcrumb">
         <ol class="breadcrumb">
-          <li><a href="${DOMAIN}/#/home">Home</a></li>
-          <li><a href="${DOMAIN}/notes/">Notes</a></li>
+          <li><a href="/#/home">Home</a></li>
+          <li><a href="/notes/">Notes</a></li>
           <li aria-current="page">${esc(subject.name)}</li>
         </ol>
       </nav>
-      <a class="icon-btn icon-btn--lime" href="${DOMAIN}/#/subject/${encodeURIComponent(subject.id)}" aria-label="Open in Academix">${SVG_UP_RIGHT}</a>
+      <a class="icon-btn icon-btn--lime" href="/#/subject/${encodeURIComponent(subject.id)}" aria-label="Open in Academix">${SVG_UP_RIGHT}</a>
     </div>
 
     <div class="detail-grid">
@@ -1559,7 +1559,7 @@ function buildSubjectPage(subject, slug, yearsMap, branchesMap, relatedSubjects,
               const bSlug = branchSlugMap.get(b.id);
               const label = esc(b.shortName || b.name);
               return bSlug
-                ? `<a class="chip" href="${DOMAIN}/notes/branch/${bSlug}/">${label}</a>`
+                ? `<a class="chip" href="/notes/branch/${bSlug}/">${label}</a>`
                 : `<span class="chip">${label}</span>`;
             })
             .join('')}
@@ -1567,7 +1567,7 @@ function buildSubjectPage(subject, slug, yearsMap, branchesMap, relatedSubjects,
           <span class="chip">${docs.length} ${docs.length === 1 ? 'document' : 'documents'}</span>
         </div>
 
-        <a class="open-notes-btn" href="${DOMAIN}/#/subject/${encodeURIComponent(subject.id)}">
+        <a class="open-notes-btn" href="/#/subject/${encodeURIComponent(subject.id)}">
           <span class="open-notes-btn__left">
             <span class="open-notes-btn__icon">${SVG_BOOK}</span>
             <span>
@@ -1663,8 +1663,8 @@ function buildBranchPage(branch, bSlug, branchSubjects, yearsMap, slugMap, allBr
   <main class="page-shell">
     <nav aria-label="Breadcrumb" style="margin-bottom:14px">
       <ol class="breadcrumb">
-        <li><a href="${DOMAIN}/#/home">Home</a></li>
-        <li><a href="${DOMAIN}/notes/">All Notes</a></li>
+        <li><a href="/#/home">Home</a></li>
+        <li><a href="/notes/">All Notes</a></li>
         <li aria-current="page">${shortOrName}</li>
       </ol>
     </nav>
@@ -1674,11 +1674,11 @@ function buildBranchPage(branch, bSlug, branchSubjects, yearsMap, slugMap, allBr
     <p class="hero-sub">Free unit-wise notes, main PDFs, PYQs, and study guides for ${fullName}.</p>
 
     <div class="chip-row">
-      <a class="chip" href="${DOMAIN}/notes/">All branches</a>
+      <a class="chip" href="/notes/">All branches</a>
       ${allBranches
         .map((other) => {
           const slug = branchSlugMap.get(other.id);
-          return `<a class="chip ${other.id === branch.id ? 'chip--active' : ''}" href="${DOMAIN}/notes/branch/${slug}/">${esc(other.shortName || other.name)}</a>`;
+          return `<a class="chip ${other.id === branch.id ? 'chip--active' : ''}" href="/notes/branch/${slug}/">${esc(other.shortName || other.name)}</a>`;
         })
         .join('')}
     </div>
@@ -1692,7 +1692,7 @@ function buildBranchPage(branch, bSlug, branchSubjects, yearsMap, slugMap, allBr
           const mods = Array.isArray(sub.modules) ? sub.modules.length : 0;
           const docs = Array.isArray(sub._documents) ? sub._documents.length : 0;
           return `
-          <a class="subject-row" href="${DOMAIN}/notes/${sSlug}/" style="--subject-color:${sColor}">
+          <a class="subject-row" href="/notes/${sSlug}/" style="--subject-color:${sColor}">
             <span class="subject-row__badge">${SVG_BOOK}<span>${mods} mods</span></span>
             <span class="subject-row__copy">
               <span class="subject-row__eyebrow">${esc(sub.code || 'SUBJECT')}${sYear ? ` · ${esc(sYear.name)}` : ''}${sub.semester ? ` · Sem ${sub.semester}` : ''}</span>
@@ -1762,7 +1762,7 @@ function buildNotesIndexPage(eligibleSubjects, yearsMap, branches, slugMap, bran
         const docs = Array.isArray(sub._documents) ? sub._documents : [];
         const hasMain = docs.some((d) => d.isMain || d.type === 'main');
         return `
-        <a class="subject-row" href="${DOMAIN}/notes/${sSlug}/" style="--subject-color:${sColor}">
+        <a class="subject-row" href="/notes/${sSlug}/" style="--subject-color:${sColor}">
           <span class="subject-row__badge">${SVG_BOOK}<span>${mods} mods</span></span>
           <span class="subject-row__copy">
             <span class="subject-row__eyebrow">${esc(sub.code || 'SUBJECT')}${sub.semester ? ` · Sem ${sub.semester}` : ''}</span>
@@ -1785,7 +1785,7 @@ function buildNotesIndexPage(eligibleSubjects, yearsMap, branches, slugMap, bran
         <div class="sync-card__icon">${SVG_BOOK}</div>
         <h2>Live subjects are inside the library</h2>
         <p>Open the Academix app to browse all current semesters, branches, and PDFs directly, or trigger SEO synchronization from the Admin Dashboard.</p>
-        <a class="open-notes-btn" style="max-width:340px;margin:0 auto" href="${DOMAIN}/#/library">
+        <a class="open-notes-btn" style="max-width:340px;margin:0 auto" href="/#/library">
           <span class="open-notes-btn__left">
             <span class="open-notes-btn__icon">${SVG_LIBRARY}</span>
             <span>
@@ -1827,7 +1827,7 @@ function buildNotesIndexPage(eligibleSubjects, yearsMap, branches, slugMap, bran
           .map((b) => {
             const bSlug = branchSlugMap.get(b.id);
             return bSlug
-              ? `<a class="chip" href="${DOMAIN}/notes/branch/${bSlug}/">${esc(b.shortName || b.name)}</a>`
+              ? `<a class="chip" href="/notes/branch/${bSlug}/">${esc(b.shortName || b.name)}</a>`
               : `<span class="chip">${esc(b.shortName || b.name)}</span>`;
           })
           .join('')}

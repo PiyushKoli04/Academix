@@ -1,4 +1,4 @@
-const CACHE_VERSION = "academix-v25";
+const CACHE_VERSION = "academix-v26";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const FONT_CACHE = `${CACHE_VERSION}-fonts`;
 
@@ -76,7 +76,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin === self.location.origin) {
     if (request.mode === "navigate") {
-      event.respondWith(networkFirst(request, "./index.html"));
+      const isRootDoc = url.pathname === "/" || url.pathname === "/index.html";
+      event.respondWith(networkFirst(request, isRootDoc ? "./index.html" : undefined));
       return;
     }
     event.respondWith(networkFirst(request));

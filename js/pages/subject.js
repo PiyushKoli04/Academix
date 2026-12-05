@@ -95,7 +95,9 @@ export async function renderSubject(root, context) {
     fetchActivityForSubject(subjectId).catch(() => []),
     state.settings?.adsEnabled ? fetchActiveAds().catch(() => []) : Promise.resolve([]),
   ]);
-  if (!location.hash.startsWith(`#/subject/${subjectId}`)) return () => {};
+  if (!location.hash.startsWith("#/subject/")) return () => {};
+  const activeSubjectSegment = decodeURIComponent((location.hash.slice(10).split("?")[0] || "").replace(/\/+$/, ""));
+  if (activeSubjectSegment !== subjectId) return () => {};
 
   setPageMeta(subject.name || "Subject", subject.description || `View ${subject.name || "subject"} notes on Academix.`);
 
