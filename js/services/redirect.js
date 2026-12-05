@@ -47,3 +47,4 @@ export function consumeRedirectTarget() {
   clearRedirectTarget();
   return target;
 }
+
