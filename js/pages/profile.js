@@ -10,8 +10,10 @@ import { openLegalSheet } from "../legal.js";
 import {
   branchName,
   getEffectiveSelection,
+  getTheme,
   isAdmin,
   setSelection,
+  setTheme,
   state,
   yearLabel,
 } from "../state.js";
@@ -178,6 +180,7 @@ export function renderProfile(root, context = {}) {
   const completedCount = Object.values(completedModules).reduce((total, values) => total + (Array.isArray(values) ? values.length : 0), 0);
   const admin = isAdmin();
   const version = state.settings?.version || "1.0.0";
+  const isDark = getTheme() === "dark";
   const hasPassword = isEmailPasswordUser(state.user);
   const hasGoogle = isGoogleUser(state.user);
 
@@ -222,137 +225,158 @@ export function renderProfile(root, context = {}) {
           <button class="btn btn--white btn--sm" type="button" id="profile-banner-set-pwd">Set password</button>
         </div>` : ""}
 
-        <section class="profile-section">
-          <h2 class="profile-section__title">Study setup</h2>
-          <div class="profile-menu">
-            <button class="profile-menu__item" type="button" id="profile-edit">
-              <span class="profile-menu__icon">${icon("user")}</span>
-              <div class="profile-menu__copy">
-                <span class="profile-menu__label">Edit profile</span>
-                <span class="profile-menu__value">${escapeHtml(profile.name || "Name and photo")}</span>
-              </div>
-              <span class="profile-menu__chevron">${icon("chevron-right")}</span>
-            </button>
-            <button class="profile-menu__item" type="button" id="profile-setup">
-              <span class="profile-menu__icon">${icon("graduation-cap")}</span>
-              <div class="profile-menu__copy">
-                <span class="profile-menu__label">Year and branch</span>
-                <span class="profile-menu__value">${escapeHtml(yearLabel(state.years.find((year) => year.id === profile.yearId)))} · ${escapeHtml(branchName(profile.branchId || selection.branchId))}</span>
-              </div>
-              <span class="profile-menu__chevron">${icon("chevron-right")}</span>
-            </button>
-            <a class="profile-menu__item" href="#/bookmarks">
-              <span class="profile-menu__icon">${icon("bookmark")}</span>
-              <div class="profile-menu__copy">
-                <span class="profile-menu__label">Your bookmarks</span>
-                <span class="profile-menu__value">${bookmarks.length} saved ${bookmarks.length === 1 ? "item" : "items"}</span>
-              </div>
-              <span class="profile-menu__chevron">${icon("chevron-right")}</span>
-            </a>
-          </div>
-        </section>
-
-        <section class="profile-section">
-          <h2 class="profile-section__title">Contribute notes</h2>
-          <div class="profile-menu">
-            <a class="profile-menu__item" href="#/contribute" id="profile-contribute">
-              <span class="profile-menu__icon profile-menu__icon--lime">${icon("upload-cloud")}</span>
-              <div class="profile-menu__copy">
-                <span class="profile-menu__label">Share notes via Google Drive</span>
-                <span class="profile-menu__value" data-profile-contrib-status>Upload PDFs as a contributor &amp; track admin review</span>
-              </div>
-              <span class="profile-menu__chevron">${icon("chevron-right")}</span>
-            </a>
-          </div>
-        </section>
-
-        <section class="profile-section">
-          <h2 class="profile-section__title">App</h2>
-          <div class="profile-menu">
-            <a class="profile-menu__item" href="#/about">
-              <span class="profile-menu__icon">${icon("info")}</span>
-              <div class="profile-menu__copy">
-                <span class="profile-menu__label">About Academix</span>
-                <span class="profile-menu__value">Credits, policies, and contact</span>
-              </div>
-              <span class="profile-menu__chevron">${icon("chevron-right")}</span>
-            </a>
-            <button class="profile-menu__item" type="button" id="profile-terms">
-              <span class="profile-menu__icon">${icon("shield-check")}</span>
-              <div class="profile-menu__copy">
-                <span class="profile-menu__label">Terms & Conditions</span>
-                <span class="profile-menu__value">${profile.termsAccepted ? "Accepted · Personal study license" : "Review & accept rules"}</span>
-              </div>
-              <span class="profile-menu__chevron">${icon("chevron-right")}</span>
-            </button>
-            <button class="profile-menu__item" type="button" id="profile-privacy">
-              <span class="profile-menu__icon">${icon("lock")}</span>
-              <div class="profile-menu__copy">
-                <span class="profile-menu__label">Privacy Policy</span>
-                <span class="profile-menu__value">How your data is protected</span>
-              </div>
-              <span class="profile-menu__chevron">${icon("chevron-right")}</span>
-            </button>
-            ${admin ? `<a class="profile-menu__item" href="#/admin">
-              <span class="profile-menu__icon">${icon("shield")}</span>
-              <div class="profile-menu__copy">
-                <span class="profile-menu__label">Admin dashboard</span>
-                <span class="profile-menu__value">Manage structure, documents, and users</span>
-              </div>
-              <span class="profile-menu__chevron">${icon("chevron-right")}</span>
-            </a>` : ""}
-          </div>
-        </section>
-
-        <section class="profile-section">
-          <h2 class="profile-section__title">Security</h2>
-          <div class="profile-menu">
-            <button class="profile-menu__item" type="button" id="profile-security">
-              <span class="profile-menu__icon">${icon("shield-check")}</span>
-              <div class="profile-menu__copy">
-                <span class="profile-menu__label">Security</span>
-                <span class="profile-menu__value">${hasPassword ? "Password set · Tap to update" : "Set password for email login"}</span>
-              </div>
-              <span class="profile-menu__chevron">${icon("chevron-right")}</span>
-            </button>
-          </div>
-        </section>
-
-        <section class="profile-section">
-          <h2 class="profile-section__title">Account</h2>
-          <div class="profile-menu">
-            <div class="profile-menu__item">
-              <span class="profile-menu__icon">${icon("mail")}</span>
-              <div class="profile-menu__copy">
-                <span class="profile-menu__label">Email</span>
-                <span class="profile-menu__value">${escapeHtml(profile.email || "—")}</span>
-              </div>
+        <div class="profile-col">
+          <section class="profile-section">
+            <h2 class="profile-section__title">Study setup</h2>
+            <div class="profile-menu">
+              <button class="profile-menu__item" type="button" id="profile-edit">
+                <span class="profile-menu__icon">${icon("user")}</span>
+                <div class="profile-menu__copy">
+                  <span class="profile-menu__label">Edit profile</span>
+                  <span class="profile-menu__value">${escapeHtml(profile.name || "Name and photo")}</span>
+                </div>
+                <span class="profile-menu__chevron">${icon("chevron-right")}</span>
+              </button>
+              <button class="profile-menu__item" type="button" id="profile-setup">
+                <span class="profile-menu__icon">${icon("graduation-cap")}</span>
+                <div class="profile-menu__copy">
+                  <span class="profile-menu__label">Year and branch</span>
+                  <span class="profile-menu__value">${escapeHtml(yearLabel(state.years.find((year) => year.id === profile.yearId)))} · ${escapeHtml(branchName(profile.branchId || selection.branchId))}</span>
+                </div>
+                <span class="profile-menu__chevron">${icon("chevron-right")}</span>
+              </button>
+              <a class="profile-menu__item" href="#/bookmarks">
+                <span class="profile-menu__icon">${icon("bookmark")}</span>
+                <div class="profile-menu__copy">
+                  <span class="profile-menu__label">Your bookmarks</span>
+                  <span class="profile-menu__value">${bookmarks.length} saved ${bookmarks.length === 1 ? "item" : "items"}</span>
+                </div>
+                <span class="profile-menu__chevron">${icon("chevron-right")}</span>
+              </a>
             </div>
-            <div class="profile-menu__item">
-              <span class="profile-menu__icon">${icon("calendar")}</span>
-              <div class="profile-menu__copy">
-                <span class="profile-menu__label">Member since</span>
-                <span class="profile-menu__value">${escapeHtml(formatDate(profile.createdAt))}</span>
-              </div>
-            </div>
-            <button class="profile-menu__item" type="button" id="profile-signout">
-              <span class="profile-menu__icon" style="color:var(--red);background:var(--red-soft)">${icon("log-out")}</span>
-              <div class="profile-menu__copy">
-                <span class="profile-menu__label" style="color:var(--red)">Sign out</span>
-                <span class="profile-menu__value">Use a different account</span>
-              </div>
-              <span class="profile-menu__chevron">${icon("chevron-right")}</span>
-            </button>
-          </div>
-        </section>
+          </section>
 
-        <section class="profile-section profile-section--note">
-          <span class="profile-section__note-icon">${icon("shield-check")}</span>
-          <div>
-            <h2 class="profile-section__title">View-only library</h2>
-            <p class="about-disclaimer">Academix is built for personal study. Downloads, printing, and file sharing are intentionally disabled to respect the people who shared their notes.</p>
-          </div>
-        </section>
+          <section class="profile-section">
+            <h2 class="profile-section__title">Settings</h2>
+            <div class="profile-menu">
+              <label class="profile-menu__item profile-menu__item--toggle" for="setting-dark-theme">
+                <span class="profile-menu__icon" id="setting-dark-theme-icon">${icon(isDark ? "moon" : "sun")}</span>
+                <span class="profile-menu__copy">
+                  <span class="profile-menu__label">Dark theme</span>
+                  <span class="profile-menu__value" id="setting-dark-theme-status">${isDark ? "Enabled · Coal Black mode" : "Disabled · Light mode"}</span>
+                </span>
+                <span class="switch">
+                  <input id="setting-dark-theme" type="checkbox" role="switch" aria-label="Toggle dark theme" ${isDark ? "checked" : ""} />
+                  <span class="switch__track" aria-hidden="true"></span>
+                </span>
+              </label>
+            </div>
+          </section>
+
+          <section class="profile-section">
+            <h2 class="profile-section__title">Contribute notes</h2>
+            <div class="profile-menu">
+              <a class="profile-menu__item" href="#/contribute" id="profile-contribute">
+                <span class="profile-menu__icon profile-menu__icon--lime">${icon("upload-cloud")}</span>
+                <div class="profile-menu__copy">
+                  <span class="profile-menu__label">Share notes via Google Drive</span>
+                  <span class="profile-menu__value" data-profile-contrib-status>Upload PDFs as a contributor &amp; track admin review</span>
+                </div>
+                <span class="profile-menu__chevron">${icon("chevron-right")}</span>
+              </a>
+            </div>
+          </section>
+
+          <section class="profile-section">
+            <h2 class="profile-section__title">Security</h2>
+            <div class="profile-menu">
+              <button class="profile-menu__item" type="button" id="profile-security">
+                <span class="profile-menu__icon">${icon("shield-check")}</span>
+                <div class="profile-menu__copy">
+                  <span class="profile-menu__label">Security</span>
+                  <span class="profile-menu__value">${hasPassword ? "Password set · Tap to update" : "Set password for email login"}</span>
+                </div>
+                <span class="profile-menu__chevron">${icon("chevron-right")}</span>
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <div class="profile-col">
+          <section class="profile-section">
+            <h2 class="profile-section__title">App</h2>
+            <div class="profile-menu">
+              <a class="profile-menu__item" href="#/about">
+                <span class="profile-menu__icon">${icon("info")}</span>
+                <div class="profile-menu__copy">
+                  <span class="profile-menu__label">About Academix</span>
+                  <span class="profile-menu__value">Credits, policies, and contact</span>
+                </div>
+                <span class="profile-menu__chevron">${icon("chevron-right")}</span>
+              </a>
+              <button class="profile-menu__item" type="button" id="profile-terms">
+                <span class="profile-menu__icon">${icon("shield-check")}</span>
+                <div class="profile-menu__copy">
+                  <span class="profile-menu__label">Terms & Conditions</span>
+                  <span class="profile-menu__value">${profile.termsAccepted ? "Accepted · Personal study license" : "Review & accept rules"}</span>
+                </div>
+                <span class="profile-menu__chevron">${icon("chevron-right")}</span>
+              </button>
+              <button class="profile-menu__item" type="button" id="profile-privacy">
+                <span class="profile-menu__icon">${icon("lock")}</span>
+                <div class="profile-menu__copy">
+                  <span class="profile-menu__label">Privacy Policy</span>
+                  <span class="profile-menu__value">How your data is protected</span>
+                </div>
+                <span class="profile-menu__chevron">${icon("chevron-right")}</span>
+              </button>
+              ${admin ? `<a class="profile-menu__item" href="#/admin">
+                <span class="profile-menu__icon">${icon("shield")}</span>
+                <div class="profile-menu__copy">
+                  <span class="profile-menu__label">Admin dashboard</span>
+                  <span class="profile-menu__value">Manage structure, documents, and users</span>
+                </div>
+                <span class="profile-menu__chevron">${icon("chevron-right")}</span>
+              </a>` : ""}
+            </div>
+          </section>
+
+          <section class="profile-section">
+            <h2 class="profile-section__title">Account</h2>
+            <div class="profile-menu">
+              <div class="profile-menu__item">
+                <span class="profile-menu__icon">${icon("mail")}</span>
+                <div class="profile-menu__copy">
+                  <span class="profile-menu__label">Email</span>
+                  <span class="profile-menu__value">${escapeHtml(profile.email || "—")}</span>
+                </div>
+              </div>
+              <div class="profile-menu__item">
+                <span class="profile-menu__icon">${icon("calendar")}</span>
+                <div class="profile-menu__copy">
+                  <span class="profile-menu__label">Member since</span>
+                  <span class="profile-menu__value">${escapeHtml(formatDate(profile.createdAt))}</span>
+                </div>
+              </div>
+              <button class="profile-menu__item" type="button" id="profile-signout">
+                <span class="profile-menu__icon" style="color:var(--red);background:var(--red-soft)">${icon("log-out")}</span>
+                <div class="profile-menu__copy">
+                  <span class="profile-menu__label" style="color:var(--red)">Sign out</span>
+                  <span class="profile-menu__value">Use a different account</span>
+                </div>
+                <span class="profile-menu__chevron">${icon("chevron-right")}</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="profile-section profile-section--note">
+            <span class="profile-section__note-icon">${icon("shield-check")}</span>
+            <div>
+              <h2 class="profile-section__title">View-only library</h2>
+              <p class="about-disclaimer">Academix is built for personal study. Downloads, printing, and file sharing are intentionally disabled to respect the people who shared their notes.</p>
+            </div>
+          </section>
+        </div>
       </div>
       <p class="profile-version">Academix v${escapeHtml(version)} · Made for students</p>
     </div>
@@ -372,6 +396,16 @@ export function renderProfile(root, context = {}) {
   root.querySelector("#profile-setup")?.addEventListener("click", () => openSetupSheet(root, context));
   root.querySelector("#profile-terms")?.addEventListener("click", () => openLegalSheet("terms"));
   root.querySelector("#profile-privacy")?.addEventListener("click", () => openLegalSheet("privacy"));
+
+  const darkThemeInput = root.querySelector("#setting-dark-theme");
+  darkThemeInput?.addEventListener("change", () => {
+    const next = setTheme(darkThemeInput.checked ? "dark" : "light");
+    const enabled = next === "dark";
+    const statusEl = root.querySelector("#setting-dark-theme-status");
+    const iconEl = root.querySelector("#setting-dark-theme-icon");
+    if (statusEl) statusEl.textContent = enabled ? "Enabled · Coal Black mode" : "Disabled · Light mode";
+    if (iconEl) iconEl.innerHTML = icon(enabled ? "moon" : "sun");
+  });
 
   root.querySelector("#profile-signout")?.addEventListener("click", async () => {
     const confirmed = await confirmDialog({

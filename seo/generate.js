@@ -253,8 +253,8 @@ function buildIsolatedDemoFixture() {
       { id: 'y2', name: 'Second Year', order: 1, semesters: [3, 4] },
     ],
     branches: [
-      { id: 'b-aids', name: 'Artificial Intelligence & Data Science', shortName: 'AI&DS', color: '#DDEFD9', order: 0 },
-      { id: 'b-ce', name: 'Computer Engineering', shortName: 'CE', color: '#E3EEFF', order: 1 },
+      { id: 'b-aids', name: 'Artificial Intelligence & Data Science', shortName: 'AI&DS', color: '#141517', order: 0 },
+      { id: 'b-ce', name: 'Computer Engineering', shortName: 'CE', color: '#FF4F18', order: 1 },
     ],
     subjects: [
       {
@@ -264,7 +264,7 @@ function buildIsolatedDemoFixture() {
         yearId: 'y2',
         semester: 4,
         branchIds: ['b-aids', 'b-ce'],
-        color: '#E3EEFF',
+        color: '#F2F4F7',
         description: 'Network models, protocols, IP addressing, TCP/IP stack, and routing algorithms.',
         modules: [{ name: 'OSI & TCP/IP Layers', order: 0 }, { name: 'Routing Protocols', order: 1 }],
         updatedAt: '2026-11-20T00:00:00Z',
@@ -437,8 +437,21 @@ function esc(str) {
     .replace(/'/g, '&#39;');
 }
 
-function safeHexColor(color, fallback = '#F0F5D9') {
-  return /^#[0-9a-f]{3,8}$/i.test(String(color || '').trim()) ? String(color).trim() : fallback;
+const LEGACY_SUBJECT_COLOR_MAP = {
+  '#DDEFD9': '#E8ECF2',
+  '#E3EEFF': '#ECEEF2',
+  '#FCE8CC': '#F2F4F7',
+  '#FADADD': '#FFF1EC',
+  '#E9E3FF': '#E5E7EB',
+  '#F0F5D9': '#F2F4F7',
+  '#F6D9CC': '#F5F6F8',
+  '#D5E8E5': '#E4E7EC',
+};
+
+function safeHexColor(color, fallback = '#F2F4F7') {
+  const raw = String(color || '').trim();
+  if (!/^#[0-9a-f]{3,8}$/i.test(raw)) return fallback;
+  return LEGACY_SUBJECT_COLOR_MAP[raw.toUpperCase()] || raw;
 }
 
 const DOC_TYPE_META = {
@@ -459,32 +472,29 @@ function academixCSS(isSubjectPage = false) {
   return `
     :root {
       --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-      --ink: #151515;
-      --ink-soft: #1c1c1e;
-      --ink-muted: #3e3e43;
-      --text-secondary: #6b6b70;
-      --text-hint: #a0a0a6;
-      --bg: #f4f3f5;
+      --ink: #141517;
+      --ink-soft: #141517;
+      --ink-muted: #2e3137;
+      --text-secondary: #5a5e66;
+      --text-hint: #8a8f99;
+      --bg: #f2f4f7;
       --surface: #ffffff;
-      --surface-soft: #f7f6f8;
-      --surface-tint: #eef1fb;
-      --line: #ececef;
-      --line-strong: #dedee3;
-      --lime: #c9db74;
-      --lime-bright: #d6e88a;
-      --lime-soft: #f0f5d9;
+      --surface-soft: #f2f4f7;
+      --surface-tint: #eaecef;
+      --line: #e4e7ec;
+      --line-strong: #d0d5dd;
+      --accent: #ff4f18;
+      --accent-soft: #fff1ec;
       --gradient-app:
-        radial-gradient(120% 65% at 8% 0%, rgba(246, 217, 204, 0.96) 0%, rgba(246, 217, 204, 0) 62%),
-        radial-gradient(115% 70% at 72% 4%, rgba(233, 195, 224, 0.92) 0%, rgba(233, 195, 224, 0) 64%),
-        radial-gradient(130% 75% at 100% 0%, rgba(213, 185, 240, 0.90) 0%, rgba(213, 185, 240, 0) 68%),
-        linear-gradient(180deg, #f4e5e1 0%, #f4f0f5 36%, #f4f3f5 68%, #f4f3f5 100%);
+        radial-gradient(115% 58% at 50% 0%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0) 68%),
+        linear-gradient(180deg, #f8f9fb 0%, #f2f4f7 56%, #eceef3 100%);
       --radius-md: 20px;
       --radius-lg: 24px;
       --radius-xl: 30px;
       --radius-pill: 999px;
       --shadow-card: 0 8px 30px rgba(0, 0, 0, 0.06);
       --shadow-card-hover: 0 16px 42px rgba(0, 0, 0, 0.09);
-      --shadow-nav: 0 18px 48px rgba(23, 18, 31, 0.14);
+      --shadow-nav: 0 18px 48px rgba(20, 21, 23, 0.14);
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -522,9 +532,9 @@ function academixCSS(isSubjectPage = false) {
       gap: 14px;
       padding: 10px 14px;
       border-radius: 26px;
-      background: rgba(255, 255, 255, 0.84);
-      border: 1px solid rgba(255, 255, 255, 0.72);
-      box-shadow: 0 16px 42px rgba(55, 42, 62, 0.09);
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 16px 42px rgba(20, 21, 23, 0.08);
       backdrop-filter: blur(22px) saturate(1.2);
       -webkit-backdrop-filter: blur(22px) saturate(1.2);
     }
@@ -541,9 +551,9 @@ function academixCSS(isSubjectPage = false) {
       display: grid;
       place-items: center;
       border-radius: 13px;
-      background: var(--lime);
+      background: var(--ink-soft);
       overflow: hidden;
-      box-shadow: 0 6px 16px rgba(150, 171, 72, 0.25);
+      box-shadow: 0 6px 16px rgba(20, 21, 23, 0.16);
     }
     .brand-mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .brand-wordmark {
@@ -608,9 +618,10 @@ function academixCSS(isSubjectPage = false) {
     }
     .icon-btn:hover { background: var(--surface-soft); transform: translateY(-1px); }
     .icon-btn--lime {
-      background: var(--lime);
-      border-color: var(--lime);
-      color: var(--ink-soft);
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(255, 79, 24, 0.24);
     }
     .icon-btn svg { width: 18px; height: 18px; }
 
@@ -653,7 +664,7 @@ function academixCSS(isSubjectPage = false) {
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: var(--lime-deep, #a9bc55);
+      background: var(--accent);
     }
     .mixed-heading {
       font-size: clamp(36px, 8vw, 52px);
@@ -686,7 +697,8 @@ function academixCSS(isSubjectPage = false) {
       place-items: center;
       border-radius: 20px;
       color: var(--ink-soft);
-      background: var(--subject-color, var(--lime-soft));
+      background: var(--subject-color, var(--surface-soft));
+      border: 1px solid var(--line);
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
     }
     .subject-detail-head__icon svg { width: 26px; height: 26px; }
@@ -775,8 +787,8 @@ function academixCSS(isSubjectPage = false) {
       display: grid;
       place-items: center;
       border-radius: 50%;
-      color: var(--ink-soft);
-      background: var(--lime);
+      color: #ffffff;
+      background: var(--accent);
     }
     .open-notes-btn__icon svg { width: 17px; height: 17px; }
     .open-notes-btn__label {
@@ -870,7 +882,7 @@ function academixCSS(isSubjectPage = false) {
       background: var(--surface-soft);
     }
     .helping-row__icon svg { width: 18px; height: 18px; }
-    .helping-row__icon--main { color: var(--ink-soft); background: var(--lime-soft); }
+    .helping-row__icon--main { color: var(--ink-soft); background: var(--surface-soft); border: 1px solid var(--line); }
     .helping-row__icon--pyq { color: #4d8f3e; background: #f4faef; }
     .helping-row__icon--formula { color: #b87508; background: #fff9ee; }
     .helping-row__icon--syllabus { color: #4776c8; background: #f3f7ff; }
@@ -907,7 +919,7 @@ function academixCSS(isSubjectPage = false) {
       background: var(--surface-soft);
       color: var(--text-secondary);
     }
-    .type-chip--main { background: var(--lime-soft); color: var(--ink-soft); }
+    .type-chip--main { background: var(--surface-soft); color: var(--ink-soft); border: 1px solid var(--line-strong); }
     .type-chip--pyq { background: #f4faef; color: #3c7a2e; }
     .type-chip--formula { background: #fff9ee; color: #a16505; }
     .type-chip--syllabus { background: #f3f7ff; color: #3662b5; }
@@ -921,9 +933,9 @@ function academixCSS(isSubjectPage = false) {
       background: var(--surface-soft);
       font-size: 11.5px;
       font-weight: 600;
-      transition: background 120ms ease;
+      transition: background 120ms ease, color 120ms ease;
     }
-    .helping-row:hover .helping-row__view { background: var(--lime); }
+    .helping-row:hover .helping-row__view { background: var(--accent); color: #ffffff; }
 
     /* Module Rows */
     .module-list { list-style: none; counter-reset: mod; }
@@ -947,7 +959,8 @@ function academixCSS(isSubjectPage = false) {
       display: grid;
       place-items: center;
       border-radius: 10px;
-      background: var(--lime-soft);
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
       color: var(--ink-soft);
       font-size: 11.5px;
       font-weight: 700;
@@ -1049,7 +1062,8 @@ function academixCSS(isSubjectPage = false) {
       gap: 3px;
       padding: 6px 4px;
       border-radius: 15px;
-      background: var(--subject-color, var(--lime-soft));
+      background: var(--subject-color, var(--surface-soft));
+      border: 1px solid var(--line);
       color: var(--ink-soft);
       font-size: 9px;
       font-weight: 600;
@@ -1097,7 +1111,8 @@ function academixCSS(isSubjectPage = false) {
     .status-chip {
       padding: 2px 8px;
       border-radius: var(--radius-pill);
-      background: var(--lime-soft);
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
       color: var(--ink-soft);
       font-weight: 600;
       font-size: 9.5px;
@@ -1113,8 +1128,8 @@ function academixCSS(isSubjectPage = false) {
       transition: background 120ms ease, color 120ms ease;
     }
     .subject-row:hover .subject-row__arrow {
-      background: var(--lime);
-      color: var(--ink-soft);
+      background: var(--accent);
+      color: #ffffff;
     }
     .subject-row__arrow svg { width: 15px; height: 15px; }
 
@@ -1133,7 +1148,8 @@ function academixCSS(isSubjectPage = false) {
       height: 54px;
       margin: 0 auto 14px;
       border-radius: 18px;
-      background: var(--lime-soft);
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
       display: grid;
       place-items: center;
       color: var(--ink-soft);
@@ -1207,6 +1223,7 @@ function academixCSS(isSubjectPage = false) {
         color: #fff;
         font-size: 11px;
       }
+      .mobile-dock a.is-active svg { color: var(--accent); }
       .mobile-dock svg { width: 17px; height: 17px; }
       .subject-list { grid-template-columns: 1fr; }
     }
@@ -1357,7 +1374,7 @@ function buildSubjectPage(subject, slug, yearsMap, branchesMap, relatedSubjects,
   const yearName = rawYearName ? esc(rawYearName) : '';
   const semesterLabel = subject.semester ? `Sem ${subject.semester}` : '';
   const branches = (subject.branchIds || []).map((id) => branchesMap.get(id)).filter(Boolean);
-  const subjectColor = safeHexColor(subject.color, '#F0F5D9');
+  const subjectColor = safeHexColor(subject.color, '#F2F4F7');
 
   const modules = Array.isArray(subject.modules)
     ? [...subject.modules].sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
@@ -1468,7 +1485,7 @@ function buildSubjectPage(subject, slug, yearsMap, branchesMap, relatedSubjects,
             .map((r) => {
               const rSlug = slugMap.get(r.id);
               const rYear = yearsMap.get(r.yearId);
-              const rColor = safeHexColor(r.color, '#F0F5D9');
+              const rColor = safeHexColor(r.color, '#F2F4F7');
               const rMods = Array.isArray(r.modules) ? r.modules.length : 0;
               const rDocs = Array.isArray(r._documents) ? r._documents.length : 0;
               return `
@@ -1514,8 +1531,9 @@ function buildSubjectPage(subject, slug, yearsMap, branchesMap, relatedSubjects,
   <script type="application/ld+json">${safeJsonLd(jsonLdWebPage)}</script>
   <script type="application/ld+json">${safeJsonLd(breadcrumbJsonLd)}</script>
 
-  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon.png" />
-  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-orange.png?v=7" />
+  <link rel="icon" type="image/x-icon" href="/icons/favicon.ico?v=7" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=7" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -1545,7 +1563,7 @@ function buildSubjectPage(subject, slug, yearsMap, branchesMap, relatedSubjects,
           <div>
             <div class="subject-detail-head__eyebrow">
               <span>${esc(subject.code || 'SUBJECT')}</span>
-              <span class="dot" style="background:${subjectColor}"></span>
+              <span class="dot"></span>
               <span>${[yearName, semesterLabel].filter(Boolean).join(' · ') || 'Academic Subject'}</span>
             </div>
             <h1 class="subject-detail-head__title">${esc(subject.name)}</h1>
@@ -1650,7 +1668,8 @@ function buildBranchPage(branch, bSlug, branchSubjects, yearsMap, slugMap, allBr
   <meta property="og:image" content="${OG_IMAGE}" />
 
   <script type="application/ld+json">${safeJsonLd(jsonLd)}</script>
-  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-orange.png?v=7" />
+  <link rel="icon" type="image/x-icon" href="/icons/favicon.ico?v=7" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -1688,7 +1707,7 @@ function buildBranchPage(branch, bSlug, branchSubjects, yearsMap, slugMap, allBr
         .map((sub) => {
           const sSlug = slugMap.get(sub.id);
           const sYear = yearsMap.get(sub.yearId);
-          const sColor = safeHexColor(sub.color, '#F0F5D9');
+          const sColor = safeHexColor(sub.color, '#F2F4F7');
           const mods = Array.isArray(sub.modules) ? sub.modules.length : 0;
           const docs = Array.isArray(sub._documents) ? sub._documents.length : 0;
           return `
@@ -1757,7 +1776,7 @@ function buildNotesIndexPage(eligibleSubjects, yearsMap, branches, slugMap, bran
       .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
       .map((sub) => {
         const sSlug = slugMap.get(sub.id);
-        const sColor = safeHexColor(sub.color, '#F0F5D9');
+        const sColor = safeHexColor(sub.color, '#F2F4F7');
         const mods = Array.isArray(sub.modules) ? sub.modules.length : 0;
         const docs = Array.isArray(sub._documents) ? sub._documents : [];
         const hasMain = docs.some((d) => d.isMain || d.type === 'main');
@@ -1858,8 +1877,9 @@ function buildNotesIndexPage(eligibleSubjects, yearsMap, branches, slugMap, bran
 
   <script type="application/ld+json">${safeJsonLd(jsonLd)}</script>
 
-  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon.png" />
-  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-orange.png?v=7" />
+  <link rel="icon" type="image/x-icon" href="/icons/favicon.ico?v=7" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=7" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />

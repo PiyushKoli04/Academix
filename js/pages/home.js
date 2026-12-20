@@ -180,7 +180,7 @@ export async function renderHome(root) {
           </div>
           <div class="hero-card__foot">
             <span>Keep your streak going. <strong>One module at a time.</strong></span>
-            <a class="link-btn" href="#/library" style="color:var(--lime)">Library ${icon("arrow-right", "icon--sm")}</a>
+            <a class="link-btn" href="#/library" style="color:var(--accent)">Library ${icon("arrow-right", "icon--sm")}</a>
           </div>
         </section>
 

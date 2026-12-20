@@ -522,7 +522,7 @@ export async function saveBranch(branchId, data) {
     name: cleanString(data.name, 80) || "Untitled Branch",
     shortName: cleanString(data.shortName, 20),
     order: cleanNumber(data.order, 0),
-    color: /^#[0-9a-f]{6}$/i.test(String(data.color || "")) ? data.color : "#C9DB74",
+    color: /^#[0-9a-f]{6}$/i.test(String(data.color || "")) ? data.color : "#141517",
     icon: cleanString(data.icon, 40) || "graduation-cap",
   };
   if (branchId) {
@@ -554,7 +554,7 @@ export async function saveSubject(subjectId, data) {
     semester: cleanNumber(data.semester, 1),
     branchIds,
     description: cleanString(data.description, 600),
-    color: /^#[0-9a-f]{6}$/i.test(String(data.color || "")) ? data.color : "#F0F5D9",
+    color: /^#[0-9a-f]{6}$/i.test(String(data.color || "")) ? data.color : "#F2F4F7",
     icon: cleanString(data.icon, 40) || "book-open",
     modules,
     order: cleanNumber(data.order, 0),

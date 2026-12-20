@@ -4,9 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#F2F4F7" />
   <title>Page Not Found — Academix</title>
   <meta name="description" content="The page you're looking for doesn't exist. Return to Academix to browse engineering notes." />
-  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-orange.png?v=7" />
+  <link rel="icon" type="image/x-icon" href="/icons/favicon.ico?v=7" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -18,8 +20,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #F4F3F5;
-      color: #1a1a1a;
+      background: #F2F4F7;
+      color: #141517;
       padding: 20px;
     }
     .error-page {
@@ -29,17 +31,23 @@
     .error-page__code {
       font-size: 72px;
       font-weight: 800;
-      color: #c5d4a0;
+      color: #141517;
+      letter-spacing: -0.05em;
       line-height: 1;
+    }
+    .error-page__code::after {
+      content: ".";
+      color: #FF4F18;
     }
     .error-page__title {
       font-size: 22px;
       font-weight: 700;
       margin: 12px 0 8px;
+      color: #141517;
     }
     .error-page__text {
       font-size: 14px;
-      color: #666;
+      color: #5A5E66;
       line-height: 1.6;
       margin-bottom: 24px;
     }
@@ -48,15 +56,15 @@
       align-items: center;
       gap: 8px;
       padding: 12px 28px;
-      background: #1a1a1a;
-      color: #fff;
+      background: #141517;
+      color: #FFFFFF;
       border-radius: 100px;
       text-decoration: none;
       font-size: 14px;
       font-weight: 600;
-      transition: transform 0.15s ease;
+      transition: transform 0.15s ease, background 0.15s ease;
     }
-    .error-page__btn:hover { transform: scale(1.03); }
+    .error-page__btn:hover { transform: scale(1.03); background: #FF4F18; }
     .error-page__links {
       margin-top: 20px;
       display: flex;
@@ -66,10 +74,10 @@
     }
     .error-page__links a {
       font-size: 13px;
-      color: #666;
+      color: #5A5E66;
       text-decoration: none;
     }
-    .error-page__links a:hover { color: #1a1a1a; }
+    .error-page__links a:hover { color: #141517; }
   </style>
 </head>
 <body>

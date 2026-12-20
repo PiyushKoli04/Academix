@@ -62,7 +62,7 @@ export async function renderStructure(main, context) {
           <button class="admin-card__action" type="button" data-add-branch>${icon("plus", "icon--xs")} Add branch</button>
         </div>
         ${branches.length ? `<div class="branch-admin-grid">
-          ${branches.map((branch) => `<div class="branch-admin-chip" style="--branch-color:${escapeAttr(branch.color || "#C9DB74")}">
+          ${branches.map((branch) => `<div class="branch-admin-chip" style="--branch-color:${escapeAttr(branch.color || "#141517")}">
             <span class="branch-admin-chip__dot"></span>
             <span class="branch-admin-chip__copy">
               <span class="branch-admin-chip__name">${escapeHtml(branch.name)}</span>
@@ -119,7 +119,7 @@ export async function renderStructure(main, context) {
                     ${grouped.map(({ branch, items }) => {
                       const bKey = branchKey(year.id, semester, branch.id);
                       const branchOpen = openBranches.has(bKey);
-                      return `<div class="structure-branch ${branchOpen ? "is-open" : ""}" style="--branch-color:${escapeAttr(branch.color || "#C9DB74")}">
+                      return `<div class="structure-branch ${branchOpen ? "is-open" : ""}" style="--branch-color:${escapeAttr(branch.color || "#141517")}">
                         <div class="structure-branch__head">
                           <button class="structure-branch__toggle" type="button" data-toggle-branch="${escapeAttr(bKey)}" aria-expanded="${branchOpen}">
                             <span class="structure-branch__dot"></span>

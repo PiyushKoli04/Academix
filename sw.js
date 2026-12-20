@@ -1,4 +1,4 @@
-const CACHE_VERSION = "academix-v27";
+const CACHE_VERSION = "academix-v33";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const FONT_CACHE = `${CACHE_VERSION}-fonts`;
 
@@ -42,6 +42,10 @@ const APP_SHELL = [
   "./js/pages/admin/contributors.js",
   "./js/pages/admin/ads.js",
   "./js/pages/admin/users.js",
+  "./icons/logo.png",
+  "./icons/favicon-light.png",
+  "./icons/favicon-dark.png",
+  "./icons/favicon-orange.png",
   "./icons/favicon.png",
   "./icons/favicon.ico",
   "./icons/icon-192.png",

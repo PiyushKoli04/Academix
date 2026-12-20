@@ -126,14 +126,14 @@ export const AD_PLACEMENTS = [
 ];
 
 export const SUBJECT_COLORS = [
-  "#DDEFD9",
-  "#E3EEFF",
-  "#FCE8CC",
-  "#FADADD",
-  "#E9E3FF",
-  "#F0F5D9",
-  "#F6D9CC",
-  "#D5E8E5",
+  "#F2F4F7",
+  "#E8ECF2",
+  "#ECEEF2",
+  "#E5E7EB",
+  "#F5F6F8",
+  "#EBECEF",
+  "#FFF1EC",
+  "#E4E7EC",
 ];
 
 export function icon(name, className = "") {
@@ -172,8 +172,21 @@ export function safeImageUrl(value) {
   return isHttpUrl(value) ? value.trim() : "";
 }
 
-export function safeColor(value, fallback = "#F0F5D9") {
-  return /^#[0-9a-f]{6}$/i.test(String(value || "")) ? value : fallback;
+const LEGACY_SUBJECT_COLOR_MAP = {
+  "#DDEFD9": "#E8ECF2",
+  "#E3EEFF": "#ECEEF2",
+  "#FCE8CC": "#F2F4F7",
+  "#FADADD": "#FFF1EC",
+  "#E9E3FF": "#E5E7EB",
+  "#F0F5D9": "#F2F4F7",
+  "#F6D9CC": "#F5F6F8",
+  "#D5E8E5": "#E4E7EC",
+};
+
+export function safeColor(value, fallback = "#F2F4F7") {
+  const raw = String(value || "").trim();
+  if (!/^#[0-9a-f]{6}$/i.test(raw)) return fallback;
+  return LEGACY_SUBJECT_COLOR_MAP[raw.toUpperCase()] || raw;
 }
 
 export function toDate(value) {

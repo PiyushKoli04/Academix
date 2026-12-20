@@ -68,8 +68,8 @@
 }
 
 [data-theme="dark"] .admin-tabs {
-  background: rgba(35, 32, 41, 0.62);
-  border-color: rgba(255, 255, 255, 0.06);
+  background: rgba(24, 26, 30, 0.84);
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
 .admin-tabs::-webkit-scrollbar {
@@ -172,10 +172,13 @@
 }
 
 .stat-card--lime {
-  color: var(--ink-soft);
-  background:
-    radial-gradient(90% 100% at 100% 0%, rgba(255, 255, 255, 0.34), transparent 62%),
-    var(--lime);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--ink-soft);
+}
+
+[data-theme="dark"] .stat-card--lime {
+  border-color: var(--line-strong);
 }
 
 .stat-card__top {
@@ -191,17 +194,18 @@
   display: grid;
   place-items: center;
   border-radius: 11px;
-  color: var(--ink-soft);
+  color: var(--ink);
   background: var(--surface-soft);
 }
 
 .stat-card--dark .stat-card__icon {
-  color: var(--lime);
-  background: rgba(255, 255, 255, 0.08);
+  color: var(--accent);
+  background: rgba(255, 79, 24, 0.14);
 }
 
 .stat-card--lime .stat-card__icon {
-  background: rgba(255, 255, 255, 0.36);
+  color: var(--accent);
+  background: var(--surface-soft);
 }
 
 .stat-card__trend {
@@ -211,11 +215,11 @@
 }
 
 .stat-card--dark .stat-card__trend {
-  color: rgba(255, 255, 255, 0.42);
+  color: rgba(255, 255, 255, 0.48);
 }
 
 .stat-card--lime .stat-card__trend {
-  color: rgba(28, 28, 30, 0.48);
+  color: var(--text-secondary);
 }
 
 .stat-card__value {
@@ -233,11 +237,11 @@
 }
 
 .stat-card--dark .stat-card__label {
-  color: rgba(255, 255, 255, 0.45);
+  color: rgba(255, 255, 255, 0.54);
 }
 
 .stat-card--lime .stat-card__label {
-  color: rgba(28, 28, 30, 0.55);
+  color: var(--text-secondary);
 }
 
 .admin-grid {
@@ -337,7 +341,7 @@
   place-items: center;
   border-radius: 10px;
   background: var(--surface);
-  color: var(--ink-soft);
+  color: var(--ink);
   box-shadow: var(--shadow-sm);
 }
 
@@ -447,11 +451,9 @@
   overflow: hidden;
   padding: 18px 20px;
   border-radius: var(--radius-xl);
-  color: var(--ink-soft);
-  background:
-    radial-gradient(85% 110% at 100% 0%, rgba(255, 255, 255, 0.4), transparent 65%),
-    var(--lime);
-  box-shadow: 0 12px 30px rgba(150, 171, 72, 0.2);
+  color: #ffffff;
+  background: var(--gradient-dark-card);
+  box-shadow: 0 14px 34px rgba(20, 21, 23, 0.18);
   align-self: start;
 }
 
@@ -476,26 +478,26 @@
 .admin-master-card__text {
   max-width: 320px;
   margin-top: 4px;
-  color: rgba(28, 28, 30, 0.65);
+  color: rgba(255, 255, 255, 0.66);
   font-size: 11.5px;
   line-height: 1.45;
 }
 
 .admin-master-card .switch {
-  color: rgba(28, 28, 30, 0.7);
+  color: rgba(255, 255, 255, 0.8);
   flex-shrink: 0;
 }
 
 .admin-master-card .switch__track {
-  background: rgba(28, 28, 30, 0.22);
+  background: rgba(255, 255, 255, 0.24);
 }
 
 .admin-master-card .switch input:checked + .switch__track {
-  background: var(--ink-soft);
+  background: var(--accent);
 }
 
 .admin-master-card .switch input:checked + .switch__track::after {
-  background: var(--lime);
+  background: #ffffff;
 }
 
 .admin-master-card__status {
@@ -505,7 +507,8 @@
   margin-top: 14px;
   padding: 6px 12px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
   font-size: 10px;
   font-weight: 600;
 }
@@ -650,7 +653,7 @@
   height: 8px;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: var(--branch-color, var(--lime));
+  background: var(--branch-color, var(--accent));
 }
 
 .structure-branch__name {
@@ -702,7 +705,7 @@
   place-items: center;
   border-radius: 9px;
   background: var(--surface-soft);
-  color: var(--ink-soft);
+  color: var(--ink);
 }
 
 .structure-subject__copy {
@@ -777,7 +780,7 @@
   place-items: center;
   border-radius: 12px;
   background: var(--surface-soft);
-  color: var(--ink-soft);
+  color: var(--ink);
 }
 
 .doc-admin-row__copy {
@@ -915,8 +918,8 @@
 }
 
 .role-badge--admin {
-  color: var(--ink-soft);
-  background: var(--lime);
+  color: #ffffff;
+  background: var(--ink-soft);
 }
 
 .role-badge--blocked {
@@ -1073,8 +1076,8 @@
 
 .chip-select__item.is-selected {
   border-color: var(--ink-soft);
-  color: var(--ink-soft);
-  background: var(--lime-soft);
+  color: #ffffff;
+  background: var(--ink-soft);
 }
 
 .tag-editor {
@@ -1277,13 +1280,13 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  color: var(--ink-soft);
-  background: var(--lime);
+  color: #ffffff;
+  background: var(--accent);
   transition: transform var(--speed-fast) var(--ease-out), background var(--speed-fast) ease;
 }
 
 .editor-save-btn:hover {
-  background: var(--lime-bright);
+  background: var(--accent-hover);
 }
 
 .editor-save-btn:active {
@@ -1495,7 +1498,7 @@
   height: 9px;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: var(--branch-color, var(--lime));
+  background: var(--branch-color, var(--accent));
 }
 
 .branch-admin-chip__copy {
@@ -1621,7 +1624,7 @@
   margin-bottom: 4px;
   border-radius: 15px;
   background: var(--surface);
-  color: var(--ink-soft);
+  color: var(--ink);
   box-shadow: var(--shadow-card);
 }
 
@@ -1713,7 +1716,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--lime-deep);
+  background: var(--accent);
   transition: width 180ms var(--ease-out);
 }
 
@@ -1751,7 +1754,7 @@
 .checkbox-row input {
   width: 16px;
   height: 16px;
-  accent-color: var(--lime-deep);
+  accent-color: var(--accent);
 }
 
 .doc-edit-drive {
@@ -2128,7 +2131,7 @@
 
 .subject-picker.is-open .subject-picker__trigger {
   border-color: var(--ink-soft);
-  box-shadow: 0 0 0 3px rgba(201, 219, 116, 0.35);
+  box-shadow: 0 0 0 3px rgba(20, 21, 23, 0.12);
 }
 
 .subject-picker__trigger:disabled {
@@ -2282,8 +2285,9 @@
   flex: 0 0 auto;
   padding: 4px 8px;
   border-radius: var(--radius-pill);
-  background: var(--lime-soft);
-  color: var(--ink-soft);
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  color: var(--ink);
   font-size: 10px;
   font-weight: 600;
   white-space: nowrap;
@@ -2314,7 +2318,8 @@
 }
 
 .subject-picker__option.is-selected {
-  background: var(--lime-soft);
+  background: var(--surface-soft);
+  font-weight: 600;
 }
 
 .subject-picker__opt-dot {
@@ -2351,7 +2356,7 @@
 
 .subject-picker__opt-check {
   flex: 0 0 auto;
-  color: var(--ink-soft);
+  color: var(--accent);
 }
 
 .subject-picker__empty {

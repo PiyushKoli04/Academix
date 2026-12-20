@@ -43,7 +43,12 @@ export function renderAbout(root) {
   root.innerHTML = `<div class="page page--compact">
     <div class="about-shell">
       <header class="about-hero">
-        <span class="about-hero__eyebrow">${icon("sparkles", "icon--sm")} About Academix</span>
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:4px;">
+          <span class="brand-mark brand-mark--lime" aria-hidden="true" style="width:56px;height:56px;border-radius:16px;">
+            <img src="./icons/logo.png" alt="Academix" width="56" height="56" />
+          </span>
+          <span class="about-hero__eyebrow"><span class="dot"></span> About Academix</span>
+        </div>
         <h1 class="about-hero__title">Notes that feel<br /><strong>lighter.</strong></h1>
         <p class="about-hero__text">${escapeHtml(aboutText).replace(/\n/g, "<br />")}</p>
         <span class="about-version">${icon("layers", "icon--xs")} Version ${escapeHtml(version)}</span>

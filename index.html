@@ -3,8 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#F4F3F5" />
+  <meta name="theme-color" content="#F2F4F7" />
   <meta name="color-scheme" content="light dark" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("academix:theme") === "dark" ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+        document.documentElement.style.colorScheme = t;
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.setAttribute("content", t === "dark" ? "#141517" : "#F2F4F7");
+      } catch (e) {}
+    })();
+  </script>
   <title>Academix — Free Engineering Notes, Study Material &amp; College Notes PDF</title>
   <meta name="description" content="Access free engineering notes, college study material, previous year questions (PYQs), formula sheets, and module-wise notes PDFs across all academic years, semesters, and engineering branches." />
   <meta name="keywords" content="Academix, Engineering Notes, Free Engineering Notes, Engineering Study Material, Engineering Notes PDF, College Study Resources, College Notes PDF, Engineering PYQ, Formula Sheets" />
@@ -37,20 +48,20 @@
   <meta name="twitter:image" content="https://academix.syntaxsyndicate.co.in/icons/og.png?v=2" />
 
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon.png?v=4" />
-  <link rel="icon" type="image/x-icon" href="./icons/favicon.ico?v=4" />
-  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon-orange.png?v=7" />
+  <link rel="icon" type="image/x-icon" href="./icons/favicon.ico?v=7" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=7" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://accounts.google.com" crossorigin />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" href="./css/base.css?v=5" />
-  <link rel="stylesheet" href="./css/components.css?v=9" />
-  <link rel="stylesheet" href="./css/layout.css?v=7" />
-  <link rel="stylesheet" href="./css/pages.css?v=10" />
-  <link rel="stylesheet" href="./css/admin.css?v=7" />
+  <link rel="stylesheet" href="./css/base.css?v=9" />
+  <link rel="stylesheet" href="./css/components.css?v=13" />
+  <link rel="stylesheet" href="./css/layout.css?v=11" />
+  <link rel="stylesheet" href="./css/pages.css?v=15" />
+  <link rel="stylesheet" href="./css/admin.css?v=11" />
 
   <!-- Structured Data (JSON-LD) -->
   <script type="application/ld+json">
@@ -108,10 +119,9 @@
   <a class="skip-link" href="#main-content">Skip to content</a>
   <div id="app" class="app-root">
     <div class="boot-screen" id="boot-screen">
-      <div class="brand-mark brand-mark--lime" aria-hidden="true">
-        <img src="./icons/icon-192.png" alt="Academix" width="52" height="52" />
+      <div class="brand-mark brand-mark--lime" aria-hidden="true" style="width:84px;height:84px;border-radius:24px;">
+        <img src="./icons/logo.png" alt="Academix" width="84" height="84" />
       </div>
-      <p class="boot-screen__wordmark">Academix</p>
       <div class="boot-spinner" role="status"><span class="sr-only">Loading Academix</span></div>
     </div>
   </div>
@@ -136,16 +146,16 @@
         </ul>
       </section>
 
-      <nav aria-label="Explore Notes Catalog" style="margin-top:1.75rem;padding-top:1.25rem;border-top:1px solid #ececef">
+      <nav aria-label="Explore Notes Catalog" style="margin-top:1.75rem;padding-top:1.25rem;border-top:1px solid #e4e7ec">
         <p style="display:flex;gap:12px;flex-wrap:wrap">
-          <a href="./notes/" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#1c1c1e;color:#fff;font-weight:600;text-decoration:none">Browse Published Notes Catalog →</a>
-          <a href="./#/library" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#f0f5d9;color:#151515;font-weight:600;text-decoration:none">Open Study Library →</a>
-          <a href="./#/about" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#f7f6f8;color:#151515;font-weight:600;text-decoration:none">About Academix →</a>
+          <a href="./notes/" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#141517;color:#ffffff;font-weight:600;text-decoration:none">Browse Published Notes Catalog →</a>
+          <a href="./#/library" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#ff4f18;color:#ffffff;font-weight:600;text-decoration:none">Open Study Library →</a>
+          <a href="./#/about" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#ffffff;border:1px solid #d0d5dd;color:#141517;font-weight:600;text-decoration:none">About Academix →</a>
         </p>
       </nav>
     </main>
   </noscript>
 
-  <script type="module" src="./js/app.js?v=18"></script>
+  <script type="module" src="./js/app.js?v=22"></script>
 </body>
 </html>

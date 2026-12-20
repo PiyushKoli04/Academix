@@ -108,7 +108,7 @@ async function resolveOrCreateUserDocument(user, attempt = 0) {
     return profile;
   } catch (error) {
     if (attempt < 2 && isTransientAuthPermissionError(error) && auth?.currentUser?.uid === user.uid) {
-      await user.getIdToken(true).catch(() => {});
+      await user.getIdToken(true).catch(() => { });
       await new Promise((resolve) => window.setTimeout(resolve, 350 * (attempt + 1)));
       return resolveOrCreateUserDocument(user, attempt + 1);
     }
@@ -155,7 +155,7 @@ export async function updateOwnProfile(uid, patch) {
   if (!Object.keys(allowed).length) return;
   await updateDoc(userRef(userId), allowed);
   if (auth.currentUser && allowed.name) {
-    updateProfile(auth.currentUser, { displayName: allowed.name }).catch(() => {});
+    updateProfile(auth.currentUser, { displayName: allowed.name }).catch(() => { });
   }
 }
 
@@ -783,7 +783,7 @@ export function renderAuthScreen(root) {
     try {
       if (mode === "signup") {
         const credential = await createUserWithEmailAndPassword(auth, email, password);
-        await updateProfile(credential.user, { displayName: name }).catch(() => {});
+        await updateProfile(credential.user, { displayName: name }).catch(() => { });
         await ensureUserDocument({ ...credential.user, displayName: name });
         await sendVerificationEmail(credential.user).catch(() => {
           toast("Account created. We couldn’t send the verification email yet.", { type: "info" });
@@ -824,7 +824,7 @@ export function renderVerificationScreen(root, user, options = {}) {
     try {
       await user.reload();
       if (auth.currentUser?.emailVerified) {
-        await auth.currentUser.getIdToken(true).catch(() => {});
+        await auth.currentUser.getIdToken(true).catch(() => { });
         toast("Email verified. Welcome to Academix.", { type: "success" });
         options.onVerified?.();
       } else {

@@ -135,7 +135,7 @@ export async function renderSubject(root, context) {
             <div class="subject-detail-head__copy">
               <div class="subject-detail-head__eyebrow">
                 <span class="subject-detail-head__code">${escapeHtml(subject.code || "SUBJECT")}<button type="button" data-copy-code aria-label="Copy subject code">${icon("copy", "icon--xs")}</button></span>
-                <span class="dot" style="background:${safeColor(subject.color)}"></span>
+                <span class="dot"></span>
                 <span class="text-hint" style="font-size:9.5px">${escapeHtml(year?.name || "Year")} · Sem ${escapeHtml(subject.semester || "")}</span>
               </div>
               <h1 class="subject-detail-head__title">${escapeHtml(subject.name || "Untitled subject")}</h1>

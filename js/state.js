@@ -2,6 +2,7 @@ const KEYS = {
   selection: "academix:selection",
   lastView: "academix:last-view",
   installDismissed: "academix:install-dismissed",
+  theme: "academix:theme",
 };
 
 function readJSON(key, fallback) {
@@ -46,6 +47,7 @@ export const state = {
   contributors: [],
   selection: readJSON(KEYS.selection, {}),
   lastView: readJSON(KEYS.lastView, null),
+  theme: readString(KEYS.theme, "light") === "dark" ? "dark" : "light",
   deferredInstallPrompt: null,
   installPromptShown: false,
   authResolved: false,
@@ -53,18 +55,39 @@ export const state = {
   navigationToken: 0,
 };
 
-export function applyTheme() {
-  document.documentElement.dataset.theme = "light";
-  document.documentElement.style.colorScheme = "light";
-  return "light";
-}
-
-export function initTheme() {
-  return applyTheme();
+function normalizeTheme(value) {
+  return String(value || "").toLowerCase() === "dark" ? "dark" : "light";
 }
 
 export function getTheme() {
-  return "light";
+  const stored = readString(KEYS.theme, "");
+  if (stored === "dark" || stored === "light") return stored;
+  return state.theme === "dark" ? "dark" : "light";
+}
+
+export function applyTheme(theme = getTheme()) {
+  const next = normalizeTheme(theme);
+  state.theme = next;
+  document.documentElement.dataset.theme = next;
+  document.documentElement.style.colorScheme = next;
+  const color = next === "dark" ? "#141517" : "#F2F4F7";
+  const themeMeta = document.querySelector('meta[name="theme-color"]:not([media])') || document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) themeMeta.setAttribute("content", color);
+  return next;
+}
+
+export function setTheme(theme) {
+  const next = normalizeTheme(theme);
+  writeString(KEYS.theme, next);
+  return applyTheme(next);
+}
+
+export function toggleTheme() {
+  return setTheme(getTheme() === "dark" ? "light" : "dark");
+}
+
+export function initTheme() {
+  return applyTheme(getTheme());
 }
 
 export function setSelection(patch) {

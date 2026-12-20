@@ -581,8 +581,8 @@ function renderSetupScreen() {
   root.innerHTML = `
     <main class="setup-screen">
       <section class="setup-card">
-        <span class="brand-mark brand-mark--lime" aria-hidden="true">
-          <img src="./icons/icon-192.png" alt="Academix" width="52" height="52" />
+        <span class="brand-mark brand-mark--lime" aria-hidden="true" style="width:76px;height:76px;border-radius:20px;">
+          <img src="./icons/logo.png" alt="Academix" width="76" height="76" />
         </span>
         <h1><span class="fw-light">One quick</span> <strong>setup.</strong></h1>
         <p>Academix is ready, but it needs your Firebase project details before students can sign in. Open <strong>firebase.config.js</strong> and paste the web app config from the Firebase console.</p>

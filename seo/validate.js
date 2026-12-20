@@ -7,7 +7,7 @@
  *   3. index.html permanent SEO metadata, canonical, JSON-LD, noscript fallback
  *   4. Generated static pages in notes/, notes/{slug}/, and notes/branch/{slug}/:
  *      - Single H1, unique titles/descriptions/canonicals, valid JSON-LD schemas
- *      - Matches official Academix UI tokens (#c9db74, #1c1c1e, #f4f3f5, .open-notes-btn)
+ *      - Matches official Academix UI tokens (#141517, #ffffff, #f2f4f7, #ff4f18, .open-notes-btn)
  *   5. No stale/hardcoded demo subjects in production sitemap or notes/
  *
  * Flags:
@@ -163,14 +163,15 @@ function validateHomepage() {
 function validateUiStyleTokens(html, label) {
   const styleMatch = html.match(/<style[^>]*>([\s\S]*?)<\/style>/i);
   const styleBlock = styleMatch ? styleMatch[1] : html;
-  const hasLime = styleBlock.includes('#c9db74');
-  const hasInkSoft = styleBlock.includes('#1c1c1e');
-  const hasCanvasBg = styleBlock.includes('#f4f3f5');
-  const hasNoTailwindGreen = !styleBlock.includes('#16a34a');
+  const hasCoalBlack = styleBlock.includes('#141517');
+  const hasWhiteSurface = styleBlock.includes('#ffffff');
+  const hasFogGray = styleBlock.includes('#f2f4f7');
+  const hasRadiantAccent = styleBlock.includes('#ff4f18');
+  const hasNoLegacyLimeOrGreen = !styleBlock.includes('#c9db74') && !styleBlock.includes('#16a34a');
   assert(
-    hasLime && hasInkSoft && hasCanvasBg && hasNoTailwindGreen,
+    hasCoalBlack && hasWhiteSurface && hasFogGray && hasRadiantAccent && hasNoLegacyLimeOrGreen,
     `${label} matches official Academix UI style palette`,
-    'Missing Academix tokens (#c9db74 / #1c1c1e / #f4f3f5) or uses legacy green (#16a34a)'
+    'Missing Academix tokens (#141517 / #ffffff / #f2f4f7 / #ff4f18) or uses legacy colors (#c9db74 / #16a34a)'
   );
 }
 
@@ -228,7 +229,7 @@ function validateGeneratedNotesPages(sitemapUrls) {
 
     const styleMatch = html.match(/<style[^>]*>([\s\S]*?)<\/style>/i);
     const styleBlock = styleMatch ? styleMatch[1] : html;
-    if (!html.includes('open-notes-btn') || !styleBlock.includes('#c9db74') || styleBlock.includes('#16a34a')) {
+    if (!html.includes('open-notes-btn') || !styleBlock.includes('#141517') || !styleBlock.includes('#f2f4f7') || !styleBlock.includes('#ff4f18') || styleBlock.includes('#c9db74') || styleBlock.includes('#16a34a')) {
       fail(`notes/${dirName} UI style consistency`, 'Does not match Academix UI tokens');
       continue;
     }

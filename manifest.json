@@ -18,8 +18,8 @@
     }
   ],
   "orientation": "portrait-primary",
-  "background_color": "#F4F3F5",
-  "theme_color": "#F4F3F5",
+  "background_color": "#F2F4F7",
+  "theme_color": "#141517",
   "categories": ["education", "productivity"],
   "lang": "en",
   "icons": [
