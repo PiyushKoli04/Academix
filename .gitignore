@@ -14,6 +14,9 @@ build/
 # Node, SEO snapshots & environment secrets
 seo/node_modules/
 seo/catalog.json
+migration-export/
+*-firebase-adminsdk-*.json
+*service-account*.json
 .env
 .env.*
 

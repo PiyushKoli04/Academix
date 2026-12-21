@@ -4,6 +4,7 @@ import {
   fetchBranches,
   fetchContributors,
   fetchDashboardData,
+  fetchFullMigrationBackup,
   fetchSettings,
   fetchSubjectsByIds,
   fetchYears,
@@ -146,6 +147,15 @@ export async function renderDashboard(main, context) {
           </div>
         </section>
 
+        <section class="admin-card">
+          <div class="admin-card__head">
+            <div><h2 class="admin-card__title">Database Migration Backup</h2><p class="admin-card__sub">Download all 10 Firestore collections including user profiles, Drive IDs, contributions, ads &amp; settings.</p></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+            <button class="btn btn--primary btn--sm" type="button" data-full-db-export>${icon("database", "icon--xs")} Export full database.json</button>
+          </div>
+        </section>
+
         <section class="admin-card" data-seed-card style="display:none">
           <div class="admin-card__head">
             <div><h2 class="admin-card__title">Start with demo content</h2><p class="admin-card__sub">Add sample years, branches, subjects, and contributors you can edit or delete.</p></div>
@@ -191,6 +201,20 @@ export async function renderDashboard(main, context) {
       toast("Downloaded catalog.json. Place in seo/catalog.json and run SEO generator.", { type: "success", duration: 6000 });
     } catch (error) {
       toast(error?.message || "Catalog export failed.", { type: "error" });
+    } finally {
+      setButtonLoading(button, false);
+    }
+  });
+
+  main.querySelector("[data-full-db-export]")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    setButtonLoading(button, true, "Exporting database");
+    try {
+      const counts = await downloadFullMigrationJson();
+      const totalDocs = Object.values(counts).reduce((sum, n) => sum + n, 0);
+      toast(`Exported ${totalDocs} documents across ${Object.keys(counts).length} collections.`, { type: "success", duration: 6000 });
+    } catch (error) {
+      toast(error?.message || "Database export failed.", { type: "error" });
     } finally {
       setButtonLoading(button, false);
     }
@@ -387,6 +411,51 @@ function toIsoStringSafe(ts) {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
+function serializeFirestoreValue(value) {
+  if (value === null || value === undefined) return value ?? null;
+  if (typeof value?.toDate === "function") return value.toDate().toISOString();
+  if (typeof value === "object" && typeof value._seconds === "number") {
+    return new Date(value._seconds * 1000).toISOString();
+  }
+  if (Array.isArray(value)) return value.map(serializeFirestoreValue);
+  if (typeof value === "object") {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) out[k] = serializeFirestoreValue(v);
+    return out;
+  }
+  return value;
+}
+
+function triggerJsonDownload(filename, payload) {
+  const blob = new Blob([JSON.stringify(payload, null, 2) + "\n"], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+async function downloadFullMigrationJson() {
+  const rawCollections = await fetchFullMigrationBackup();
+  const collections = {};
+  const counts = {};
+  for (const [name, docs] of Object.entries(rawCollections)) {
+    collections[name] = serializeFirestoreValue(docs);
+    counts[name] = docs.length;
+  }
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  triggerJsonDownload(`academix-firestore-backup-${dateStamp}.json`, {
+    exportedAt: new Date().toISOString(),
+    projectId: "academix-a4755",
+    counts,
+    collections,
+  });
+  return counts;
+}
+
 async function downloadCatalogJson() {
   const [years, branches, subjects, documents, contributors] = await Promise.all([
     fetchYears(),
@@ -441,15 +510,7 @@ async function downloadCatalogJson() {
     })),
   };
 
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "catalog.json";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  triggerJsonDownload("catalog.json", payload);
 }
 
 function openSeoSyncSheet() {

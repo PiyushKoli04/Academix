@@ -1173,4 +1173,44 @@ export async function fetchBookmarkCatalog(bookmarks = []) {
   return { subjects, documents };
 }
 
+async function fetchEntireCollection(collectionName, pageSize = 250) {
+  const rows = [];
+  let cursor = null;
+  while (true) {
+    const constraints = [
+      orderBy(documentId()),
+      ...(cursor ? [startAfter(cursor)] : []),
+      limit(pageSize),
+    ];
+    const snapshot = await getDocs(query(collection(db, collectionName), ...constraints));
+    if (snapshot.empty) break;
+    snapshot.docs.forEach((docSnap) => rows.push({ id: docSnap.id, ...docSnap.data() }));
+    if (snapshot.docs.length < pageSize) break;
+    cursor = snapshot.docs[snapshot.docs.length - 1];
+  }
+  return rows;
+}
+
+/** Exports all Firestore collections (Admin only per Firestore rules) for full migration backup. */
+export async function fetchFullMigrationBackup() {
+  const collectionNames = [
+    "users",
+    "years",
+    "branches",
+    "subjects",
+    "documents",
+    "contributors",
+    "contributions",
+    "ads",
+    "activity",
+    "settings",
+  ];
+  const results = await Promise.all(collectionNames.map((name) => fetchEntireCollection(name)));
+  const collections = {};
+  collectionNames.forEach((name, idx) => {
+    collections[name] = results[idx];
+  });
+  return collections;
+}
+
 export { serverTimestamp };
