@@ -1,10 +1,8 @@
 import {
-  isEmailPasswordUser,
-  isGoogleUser,
-  openSecuritySheet,
   signOutUser,
   updateOwnProfile,
 } from "../auth.js";
+import { HUB_ORIGIN, getHubUserClaims } from "../auth-bridge.js";
 import { fetchMyContributions } from "../db.js";
 import { openLegalSheet } from "../legal.js";
 import {
@@ -173,6 +171,10 @@ function openSetupSheet(root, context) {
 
 export function renderProfile(root, context = {}) {
   const profile = state.profile || {};
+  const claims = state.hubClaims || getHubUserClaims() || {};
+  const displayName = profile.name || claims.name || "Student";
+  const displayEmail = profile.email || claims.email || "";
+  const syntaxId = profile.syntaxId || claims.syntaxId || "";
   const selection = getEffectiveSelection();
   const bookmarks = Array.isArray(profile.bookmarks) ? profile.bookmarks : [];
   const recents = Array.isArray(profile.recentlyViewed) ? profile.recentlyViewed : [];
@@ -181,8 +183,6 @@ export function renderProfile(root, context = {}) {
   const admin = isAdmin();
   const version = state.settings?.version || "1.0.0";
   const isDark = getTheme() === "dark";
-  const hasPassword = isEmailPasswordUser(state.user);
-  const hasGoogle = isGoogleUser(state.user);
 
   setPageMeta("Profile", "Manage your Academix profile, study setup, and app preferences.");
 
@@ -192,12 +192,12 @@ export function renderProfile(root, context = {}) {
         <div class="profile-hero__top">
           <div class="profile-hero__identity">
             <div class="profile-hero__avatar">
-              ${avatarHTML(profile, { size: "xl" })}
+              ${avatarHTML({ ...profile, name: displayName, photoURL: profile.photoURL || claims.picture || "" }, { size: "xl" })}
               <button class="profile-hero__edit-avatar" type="button" id="edit-avatar" aria-label="Edit profile photo">${icon("camera")}</button>
             </div>
             <div class="profile-hero__info">
-              <h1 class="profile-hero__name">${escapeHtml(profile.name || "Student")}</h1>
-              <p class="profile-hero__email" title="${escapeAttr(profile.email || "")}">${escapeHtml(profile.email || "")}</p>
+              <h1 class="profile-hero__name">${escapeHtml(displayName)}</h1>
+              <p class="profile-hero__email" title="${escapeAttr(displayEmail)}">${escapeHtml(displayEmail)}</p>
             </div>
           </div>
           <button class="profile-hero__edit-btn" type="button" id="edit-profile-top" aria-label="Edit profile">${icon("edit")}</button>
@@ -215,16 +215,6 @@ export function renderProfile(root, context = {}) {
       </header>
 
       <div class="profile-grid">
-        ${hasGoogle && !hasPassword ? `
-        <div class="profile-security-banner">
-          <div class="profile-security-banner__icon">${icon("shield")}</div>
-          <div class="profile-security-banner__copy">
-            <strong>Set a password for email login</strong>
-            <p>You’re signed in via Google. Add a password so you can also log in using your email address anytime.</p>
-          </div>
-          <button class="btn btn--white btn--sm" type="button" id="profile-banner-set-pwd">Set password</button>
-        </div>` : ""}
-
         <div class="profile-col">
           <section class="profile-section">
             <h2 class="profile-section__title">Study setup</h2>
@@ -233,7 +223,7 @@ export function renderProfile(root, context = {}) {
                 <span class="profile-menu__icon">${icon("user")}</span>
                 <div class="profile-menu__copy">
                   <span class="profile-menu__label">Edit profile</span>
-                  <span class="profile-menu__value">${escapeHtml(profile.name || "Name and photo")}</span>
+                  <span class="profile-menu__value">${escapeHtml(displayName || "Name and photo")}</span>
                 </div>
                 <span class="profile-menu__chevron">${icon("chevron-right")}</span>
               </button>
@@ -288,16 +278,16 @@ export function renderProfile(root, context = {}) {
           </section>
 
           <section class="profile-section">
-            <h2 class="profile-section__title">Security</h2>
+            <h2 class="profile-section__title">Central Hub</h2>
             <div class="profile-menu">
-              <button class="profile-menu__item" type="button" id="profile-security">
+              <a class="profile-menu__item" href="${escapeAttr(HUB_ORIGIN)}" target="_blank" rel="noopener noreferrer">
                 <span class="profile-menu__icon">${icon("shield-check")}</span>
                 <div class="profile-menu__copy">
-                  <span class="profile-menu__label">Security</span>
-                  <span class="profile-menu__value">${hasPassword ? "Password set · Tap to update" : "Set password for email login"}</span>
+                  <span class="profile-menu__label">Syntax Syndicate Hub</span>
+                  <span class="profile-menu__value">Manage password and sign-in at syntaxsyndicate.co.in</span>
                 </div>
-                <span class="profile-menu__chevron">${icon("chevron-right")}</span>
-              </button>
+                <span class="profile-menu__chevron">${icon("arrow-up-right")}</span>
+              </a>
             </div>
           </section>
         </div>
@@ -348,9 +338,16 @@ export function renderProfile(root, context = {}) {
                 <span class="profile-menu__icon">${icon("mail")}</span>
                 <div class="profile-menu__copy">
                   <span class="profile-menu__label">Email</span>
-                  <span class="profile-menu__value">${escapeHtml(profile.email || "—")}</span>
+                  <span class="profile-menu__value">${escapeHtml(displayEmail || "—")}</span>
                 </div>
               </div>
+              ${syntaxId ? `<div class="profile-menu__item">
+                <span class="profile-menu__icon">${icon("user-check")}</span>
+                <div class="profile-menu__copy">
+                  <span class="profile-menu__label">Syntax ID</span>
+                  <span class="profile-menu__value">${escapeHtml(syntaxId)}</span>
+                </div>
+              </div>` : ""}
               <div class="profile-menu__item">
                 <span class="profile-menu__icon">${icon("calendar")}</span>
                 <div class="profile-menu__copy">
@@ -383,13 +380,6 @@ export function renderProfile(root, context = {}) {
   </div>`;
 
   const openEditor = () => openEditProfile(root, context);
-  const handleSecurity = () => {
-    openSecuritySheet(state.user || { email: profile.email }, {
-      onDone: () => renderProfile(root, context),
-    });
-  };
-  root.querySelector("#profile-security")?.addEventListener("click", handleSecurity);
-  root.querySelector("#profile-banner-set-pwd")?.addEventListener("click", handleSecurity);
   root.querySelector("#profile-edit")?.addEventListener("click", openEditor);
   root.querySelector("#edit-profile-top")?.addEventListener("click", openEditor);
   root.querySelector("#edit-avatar")?.addEventListener("click", openEditor);

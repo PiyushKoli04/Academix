@@ -41,6 +41,7 @@ function writeString(key, value) {
 export const state = {
   user: null,
   profile: null,
+  hubClaims: null,
   settings: null,
   years: [],
   branches: [],
@@ -144,6 +145,7 @@ export function clearLastView() {
 export function clearUserState() {
   state.user = null;
   state.profile = null;
+  state.hubClaims = null;
   state.blocked = false;
 }
 

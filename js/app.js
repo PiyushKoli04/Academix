@@ -1,13 +1,13 @@
-import { isFirebaseConfigured } from "./firebase.js";
+import { auth, isFirebaseConfigured } from "./firebase.js";
 import {
-  checkAuthActionUrl,
+  beginLogin,
+  getHubUserClaims,
+  guardProtectedPage,
+  isSignOutInProgress,
+} from "./auth-bridge.js";
+import {
   ensureUserDocument,
-  getRedirectError,
-  maybePromptGooglePassword,
-  needsEmailVerification,
   observeAuth,
-  renderAuthScreen,
-  renderVerificationScreen,
   signOutUser,
   updateOwnProfile,
 } from "./auth.js";
@@ -61,7 +61,6 @@ const authSequence = { value: 0 };
 const routeState = { sequence: 0, cleanup: null };
 let settingsUnsubscribe = null;
 let activeOnboardingSheet = null;
-let pendingAuthMessage = "";
 
 function normalizeRedirectTarget(raw) {
   const value = String(raw || "").trim();
@@ -123,8 +122,14 @@ if (!isFirebaseConfigured) {
 
 async function bootstrap() {
   captureRedirectTarget();
-  pendingAuthMessage = await getRedirectError();
-  checkAuthActionUrl();
+  try {
+    const initialUser = await guardProtectedPage();
+    if (!initialUser) return;
+  } catch (error) {
+    console.error(error);
+    renderFatalError(error);
+    return;
+  }
   observeAuth((user) => {
     handleAuthState(user).catch((error) => {
       console.error(error);
@@ -189,25 +194,38 @@ async function handleAuthState(user) {
     clearUserState();
     state.authResolved = true;
     activeOnboardingSheet = null;
-    renderAuthScreen(root);
-    document.body.dataset.page = "auth";
-    if (pendingAuthMessage) {
-      toast(pendingAuthMessage, { type: "error" });
-      pendingAuthMessage = "";
+    if (!isSignOutInProgress()) {
+      await beginLogin();
     }
     return;
   }
 
   state.user = user;
-  if (needsEmailVerification(user)) {
-    captureRedirectTarget();
-    state.profile = null;
-    state.authResolved = true;
-    renderVerificationScreen(root, user, {
-      onVerified: () => handleAuthState(user),
-      onSignedOut: () => { },
-    });
-    return;
+  const hubClaims = getHubUserClaims();
+  state.hubClaims = hubClaims;
+
+  // Pre-fill UI shell immediately from cached id_token claims before Firestore finishes loading.
+  const prefillRoute = parseRoute();
+  if (prefillRoute.segments[0] !== "viewer") {
+    const prefillEmail = hubClaims?.email || user.email || "";
+    const prefillName = hubClaims?.name || user.displayName || prefillEmail.split("@")[0] || "Student";
+    state.profile = {
+      uid: user.uid,
+      name: prefillName,
+      email: prefillEmail,
+      photoURL: hubClaims?.picture || user.photoURL || "",
+      ...(hubClaims?.syntaxId ? { syntaxId: String(hubClaims.syntaxId) } : {}),
+    };
+    document.body.dataset.page = prefillRoute.segments[0] === "subject"
+      ? "subject"
+      : prefillRoute.path.startsWith("/admin")
+        ? "admin"
+        : "app";
+    renderShell(activeNavFor(prefillRoute));
+    const main = root.querySelector("#main-content");
+    if (main) {
+      main.innerHTML = `<div class="page">${skeletonPageHTML(prefillRoute.path.startsWith("/admin") ? "admin" : prefillRoute.segments[0] === "subject" ? "subject" : prefillRoute.path === "/library" ? "library" : "home")}</div>`;
+    }
   }
 
   try {
@@ -237,11 +255,6 @@ async function handleAuthState(user) {
       console.warn("Settings listener stopped.", error);
     });
 
-    if (pendingAuthMessage) {
-      toast(pendingAuthMessage, { type: "error" });
-      pendingAuthMessage = "";
-    }
-
     const redirectTarget = consumeRedirectTarget();
     const targetHash = isDeepLinkHash(location.hash)
       ? location.hash
@@ -256,7 +269,6 @@ async function handleAuthState(user) {
     }
     await renderRoute();
     maybeShowInstallPrompt();
-    maybePromptGooglePassword(user);
   } catch (error) {
     if (sequence !== authSequence.value) return;
     console.error(error);
@@ -377,7 +389,12 @@ function shouldEnforceStudySetup(path) {
 }
 
 async function renderRoute() {
-  if (!state.user || !state.profile) return;
+  if (!auth?.currentUser) {
+    captureRedirectTarget();
+    await beginLogin();
+    return;
+  }
+  if (!state.user || !state.profile || !state.authResolved) return;
   const sequence = ++routeState.sequence;
   routeState.cleanup?.();
   routeState.cleanup = null;
@@ -587,7 +604,7 @@ function renderSetupScreen() {
         <h1><span class="fw-light">One quick</span> <strong>setup.</strong></h1>
         <p>Academix is ready, but it needs your Firebase project details before students can sign in. Open <strong>firebase.config.js</strong> and paste the web app config from the Firebase console.</p>
         <div class="setup-steps">
-          <div class="setup-step"><span class="setup-step__n">1</span><span>Create a Firebase project and enable Google and Email/Password authentication.</span></div>
+          <div class="setup-step"><span class="setup-step__n">1</span><span>Create a Firebase project and configure central hub custom-token authentication.</span></div>
           <div class="setup-step"><span class="setup-step__n">2</span><span>Create a Firestore database and deploy the included rules and indexes.</span></div>
           <div class="setup-step"><span class="setup-step__n">3</span><span>Paste the config values and reload. README.md walks through every step.</span></div>
         </div>
@@ -854,7 +871,7 @@ function setupGlobalListeners() {
   }, true);
 
   window.addEventListener("hashchange", () => {
-    if (state.user && state.profile) renderRoute();
+    if (state.user && state.authResolved) renderRoute();
     else captureRedirectTarget();
   });
 

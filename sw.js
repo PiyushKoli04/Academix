@@ -1,10 +1,12 @@
-const CACHE_VERSION = "academix-v34";
+const CACHE_VERSION = "academix-v35";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const FONT_CACHE = `${CACHE_VERSION}-fonts`;
 
 const APP_SHELL = [
   "./",
   "./index.html",
+  "./auth/callback.html",
+  "./auth/callback.js",
   "./install-app/",
   "./install-app/index.html",
   "./manifest.json",
@@ -17,6 +19,7 @@ const APP_SHELL = [
   "./js/firebase.js",
   "./firebase.config.js",
   "./js/auth.js",
+  "./js/auth-bridge.js",
   "./js/state.js",
   "./js/native.js",
   "./js/ui.js",

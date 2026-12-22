@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#F2F4F7" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("academix:theme") === "dark" ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+        document.documentElement.style.colorScheme = t;
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.setAttribute("content", t === "dark" ? "#141517" : "#F2F4F7");
+      } catch (e) {}
+    })();
+  </script>
+  <title>Signing in — Academix</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="../icons/favicon-orange.png?v=7" />
+  <link rel="icon" type="image/x-icon" href="../icons/favicon.ico?v=7" />
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=7" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    :root {
+      --bg: #F2F4F7;
+      --surface: #FFFFFF;
+      --ink: #141517;
+      --muted: #5A5E66;
+      --line: #E4E7EC;
+      --accent: #FF4F18;
+      --danger: #D92D20;
+      --danger-soft: rgba(217, 45, 32, 0.1);
+    }
+    html[data-theme="dark"] {
+      --bg: #141517;
+      --surface: #1C1E22;
+      --ink: #FFFFFF;
+      --muted: #9CA3AF;
+      --line: rgba(255, 255, 255, 0.1);
+      --danger-soft: rgba(248, 113, 113, 0.14);
+    }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+    .cb-card {
+      width: min(100%, 420px);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      padding: 32px 26px;
+      text-align: center;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.08);
+    }
+    .cb-logo {
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      object-fit: cover;
+      margin: 0 auto 18px;
+      display: block;
+    }
+    .cb-spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px solid var(--line);
+      border-top-color: var(--accent);
+      margin: 0 auto 16px;
+      animation: cb-spin 0.8s linear infinite;
+    }
+    @keyframes cb-spin { to { transform: rotate(360deg); } }
+    .cb-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-bottom: 8px;
+    }
+    .cb-status {
+      font-size: 0.94rem;
+      color: var(--muted);
+      line-height: 1.55;
+      word-break: break-word;
+    }
+    .cb-error-box {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 0.88rem;
+      line-height: 1.5;
+      text-align: left;
+    }
+    .cb-actions {
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cb-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      font: inherit;
+      font-size: 0.94rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      background: transparent;
+      color: var(--ink);
+    }
+    .cb-btn--primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+    .cb-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+  </style>
+</head>
+<body>
+  <main class="cb-card" aria-live="polite">
+    <img class="cb-logo" src="../icons/logo.png" alt="Academix" width="64" height="64" />
+    <div class="cb-spinner" id="cb-spinner" role="status" aria-label="Signing you in"></div>
+    <h1 class="cb-title" id="cb-title">Completing sign-in…</h1>
+    <p class="cb-status" id="cb-status">Verifying your Syntax Syndicate session with Academix.</p>
+    <div class="cb-error-box" id="cb-error" role="alert" hidden></div>
+    <div class="cb-actions" id="cb-actions" hidden>
+      <button class="cb-btn cb-btn--primary" type="button" id="cb-retry">Try signing in again</button>
+      <a class="cb-btn" href="../">Back to Academix</a>
+    </div>
+  </main>
+
+  <script type="module" src="./callback.js"></script>
+</body>
+</html>
+
