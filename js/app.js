@@ -1,6 +1,8 @@
 import { auth, isFirebaseConfigured } from "./firebase.js";
 import {
+  HUB_ORIGIN,
   beginLogin,
+  consumeSignedOutNotice,
   getHubUserClaims,
   guardProtectedPage,
   isSignOutInProgress,
@@ -120,11 +122,18 @@ if (!isFirebaseConfigured) {
   bootstrap();
 }
 
+function isPublicEntryRoute(path) {
+  const normalized = String(path || "/").replace(/\/+$/, "") || "/";
+  return ["/", "/home", "/login", "/auth"].includes(normalized);
+}
+
 async function bootstrap() {
   captureRedirectTarget();
+  const initialRoute = parseRoute();
+  const shouldAutoRedirect = !isPublicEntryRoute(initialRoute.path);
   try {
-    const initialUser = await guardProtectedPage();
-    if (!initialUser) return;
+    const initialUser = await guardProtectedPage({ redirect: shouldAutoRedirect });
+    if (!initialUser && shouldAutoRedirect) return;
   } catch (error) {
     console.error(error);
     renderFatalError(error);
@@ -194,9 +203,15 @@ async function handleAuthState(user) {
     clearUserState();
     state.authResolved = true;
     activeOnboardingSheet = null;
-    if (!isSignOutInProgress()) {
-      await beginLogin();
+    const route = parseRoute();
+    if (isPublicEntryRoute(route.path) || isSignOutInProgress()) {
+      renderSignedOutLanding(root);
+      if (consumeSignedOutNotice()) {
+        toast("You’ve been signed out of Academix.", { type: "info" });
+      }
+      return;
     }
+    await beginLogin();
     return;
   }
 
@@ -593,6 +608,119 @@ function renderShell(active) {
   `;
 }
 
+function renderSignedOutLanding(target) {
+  document.body.dataset.page = "auth";
+  const hubHost = (() => {
+    try {
+      return new URL(HUB_ORIGIN).host;
+    } catch {
+      return "syntaxsyndicate.co.in";
+    }
+  })();
+
+  target.innerHTML = `
+    <main class="auth-screen">
+      <div class="auth-shell">
+        <section class="auth-intro" aria-labelledby="landing-heading">
+          <div class="auth-brand">
+            <span class="brand-mark brand-mark--lime brand-mark--sm" aria-hidden="true">
+              <img src="./icons/icon-192.png" alt="Academix" width="38" height="38" />
+            </span>
+            <div>
+              <p class="auth-brand__wordmark">Academix</p>
+              <p class="auth-brand__tag">View-only notes library</p>
+            </div>
+          </div>
+          <h1 class="auth-heading" id="landing-heading">
+            <span class="light">Your Notes.</span>
+            <span class="strong">One Place.</span>
+          </h1>
+          <p class="auth-sub">All your semester subjects, one clean main PDF, and the helping docs you actually need — sorted by year, semester, and branch.</p>
+          <div class="auth-feature-row">
+            <span class="auth-feature">${icon("book-open")} Module-wise notes</span>
+            <span class="auth-feature">${icon("bookmark")} Save for later</span>
+            <span class="auth-feature">${icon("shield-check")} View-only access</span>
+          </div>
+          <div class="auth-preview" aria-hidden="true">
+            <div class="auth-preview__card">
+              <span class="auth-preview__dot">${icon("book-open")}</span>
+              <div style="flex:1"><div class="auth-preview__line" style="width:72%"></div><div class="auth-preview__line"></div></div>
+            </div>
+            <div class="auth-preview__card">
+              <span class="auth-preview__dot">${icon("graduation-cap")}</span>
+              <div style="flex:1"><div class="auth-preview__line" style="width:84%"></div><div class="auth-preview__line"></div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="auth-card" aria-label="Academix access">
+          <div class="auth-card__top">
+            <div>
+              <h2 class="auth-card__title"><span class="fw-regular">Ready to</span> <strong>study?</strong></h2>
+              <p class="auth-card__subtitle">Sign in through the Syntax Syndicate hub to open your personalized library, bookmarks, and progress.</p>
+            </div>
+            <span class="auth-card__badge">${icon("sparkles")}</span>
+          </div>
+
+          <p class="auth-error" id="hub-auth-error" role="alert" hidden></p>
+
+          <button class="hub-signin-btn" type="button" id="hub-signin-btn">
+            ${icon("shield-check")}
+            <span>Sign in via Syntax Syndicate</span>
+            ${icon("arrow-right", "icon--sm")}
+          </button>
+
+          <div class="auth-divider">OR EXPLORE PUBLICLY</div>
+
+          <div class="hub-secondary-actions">
+            <a class="hub-secondary-btn" href="./notes/">
+              ${icon("book-open", "icon--sm")}
+              <span>Browse published notes catalog</span>
+            </a>
+            <a class="hub-secondary-btn" href="./install-app/">
+              ${icon("download", "icon--sm")}
+              <span>Install Academix app</span>
+            </a>
+          </div>
+
+          <p class="hub-note">Accounts are managed centrally at <strong>${escapeHtml(hubHost)}</strong>. No passwords or accounts are created inside Academix.</p>
+
+          <div class="hub-footer-links">
+            <button type="button" class="hub-footer-link" id="landing-terms">Terms &amp; Conditions</button>
+            <span aria-hidden="true">·</span>
+            <button type="button" class="hub-footer-link" id="landing-privacy">Privacy Policy</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  `;
+
+  const signInBtn = target.querySelector("#hub-signin-btn");
+  const errorEl = target.querySelector("#hub-auth-error");
+
+  signInBtn?.addEventListener("click", async () => {
+    if (errorEl) {
+      errorEl.hidden = true;
+      errorEl.textContent = "";
+    }
+    setButtonLoading(signInBtn, true, "Redirecting to hub");
+    try {
+      await beginLogin();
+    } catch (error) {
+      setButtonLoading(signInBtn, false);
+      if (errorEl) {
+        errorEl.textContent = error?.message || "Could not start Syntax Syndicate sign-in.";
+        errorEl.hidden = false;
+      } else {
+        toast(error?.message || "Could not start Syntax Syndicate sign-in.", { type: "error" });
+      }
+    }
+  });
+
+  target.querySelector("#landing-terms")?.addEventListener("click", () => openLegalSheet("terms"));
+  target.querySelector("#landing-privacy")?.addEventListener("click", () => openLegalSheet("privacy"));
+}
+
 function renderSetupScreen() {
   document.body.dataset.page = "auth";
   root.innerHTML = `
@@ -871,8 +999,20 @@ function setupGlobalListeners() {
   }, true);
 
   window.addEventListener("hashchange", () => {
-    if (state.user && state.authResolved) renderRoute();
-    else captureRedirectTarget();
+    if (state.user && state.authResolved) {
+      renderRoute();
+      return;
+    }
+    captureRedirectTarget();
+    const route = parseRoute();
+    if (!isPublicEntryRoute(route.path) && !isSignOutInProgress()) {
+      beginLogin().catch((error) => {
+        console.error(error);
+        toast(error?.message || "Could not redirect to Syntax Syndicate.", { type: "error" });
+      });
+    } else if (state.authResolved && !state.user) {
+      renderSignedOutLanding(root);
+    }
   });
 
   document.addEventListener("click", (event) => {

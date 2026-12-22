@@ -4,16 +4,29 @@ import {
   signInWithCustomToken,
   signOut,
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-import { isDeepLinkHash, peekRedirectTarget, saveRedirectTarget } from "./services/redirect.js";
+import {
+  clearRedirectTarget,
+  isDeepLinkHash,
+  peekRedirectTarget,
+  saveRedirectTarget,
+} from "./services/redirect.js";
 
 // ============================================================================
-// Central Auth Hub Configuration (Public PKCE Client — fill in or adjust)
+// Central Auth Hub Configuration (Public PKCE Client)
 // ============================================================================
-export const HUB_ORIGIN = "https://syntaxsyndicate.co.in";
+const IS_LOCAL_DEV = window.location.hostname === "127.0.0.1"
+  || window.location.hostname === "localhost";
+
+export const HUB_ORIGIN = IS_LOCAL_DEV
+  ? "http://localhost:3000"
+  : "https://syntaxsyndicate.co.in";
 export const SITE_ID = "academix";
-export const REDIRECT_URI = `${window.location.origin}/auth/callback.html`;
+export const CALLBACK_PATH = "/auth/sso/callback";
+export const REDIRECT_URI = IS_LOCAL_DEV
+  ? `${window.location.origin}${CALLBACK_PATH}`
+  : `https://academix.syntaxsyndicate.co.in${CALLBACK_PATH}`;
 
-// Hub OAuth endpoints (switch HUB_TOKEN_URL path to "/api/sso/exchange" if needed)
+// Hub OAuth endpoints
 export const HUB_AUTHORIZE_URL = `${HUB_ORIGIN}/oauth/authorize`;
 export const HUB_TOKEN_URL = `${HUB_ORIGIN}/oauth/token`;
 export const HUB_LOGOUT_URL = `${HUB_ORIGIN}/oauth/logout`;
@@ -23,8 +36,17 @@ export const HUB_LOGOUT_URL = `${HUB_ORIGIN}/oauth/logout`;
 export const SIGN_OUT_EVERYWHERE = false;
 export const HUB_LOGOUT_RETURN_PARAM = "redirect_uri";
 
+const STATE_PATTERN = /^[A-Za-z0-9._~-]{6,128}$/;
 const PKCE_STORAGE_KEY = "academix:oauth:pkce";
 const ID_TOKEN_KEY = "academix:hub:id-token";
+const SIGNED_OUT_NOTICE_KEY = "academix:signed-out-notice";
+
+function isAuthCallbackPath(pathname) {
+  const normalized = String(pathname || "").replace(/\/+$/, "");
+  return normalized === CALLBACK_PATH
+    || normalized === "/auth/callback.html"
+    || normalized === "/app-login.html";
+}
 
 let loginRedirectInFlight = false;
 let signOutInProgress = false;
@@ -66,7 +88,7 @@ function sanitizeSafeReturnUrl(raw) {
   try {
     const url = new URL(value, window.location.origin);
     if (url.origin !== window.location.origin) return "/#/home";
-    if (url.pathname === "/auth/callback.html" || url.pathname === "/app-login.html") {
+    if (isAuthCallbackPath(url.pathname)) {
       return "/#/home";
     }
     return `${url.pathname}${url.search}${url.hash}` || "/#/home";
@@ -97,7 +119,7 @@ function resolveReturnTarget(explicitReturnTo = "") {
     }
   } catch { }
 
-  if (window.location.pathname !== "/auth/callback.html" && window.location.pathname !== "/app-login.html") {
+  if (!isAuthCallbackPath(window.location.pathname)) {
     if (isDeepLinkHash(window.location.hash)) {
       return sanitizeSafeReturnUrl(`/${window.location.hash}`);
     }
@@ -117,7 +139,7 @@ function resolveReturnTarget(explicitReturnTo = "") {
   }
 
   if (window.location.pathname !== "/" && window.location.pathname !== "/index.html"
-    && window.location.pathname !== "/auth/callback.html" && window.location.pathname !== "/app-login.html") {
+    && !isAuthCallbackPath(window.location.pathname)) {
     return sanitizeSafeReturnUrl(`${window.location.pathname}${window.location.search}${window.location.hash}`);
   }
 
@@ -226,6 +248,9 @@ export async function beginLogin(options = {}) {
     }
 
     const state = randomStateToken(24);
+    if (!STATE_PATTERN.test(state)) {
+      throw new Error("Generated OAuth state did not meet format requirements.");
+    }
     const { code_verifier, code_challenge, code_challenge_method } = await generatePkcePair();
 
     sessionStorage.setItem(
@@ -289,7 +314,7 @@ export async function completeLoginCallback(search = window.location.search) {
     pkceData = null;
   }
 
-  if (!pkceData?.state || !pkceData?.code_verifier) {
+  if (!pkceData?.state || !pkceData?.code_verifier || !pkceData?.redirect_uri) {
     throw new Error("Your login session expired or opened in a different tab. Please try signing in again.");
   }
 
@@ -297,14 +322,15 @@ export async function completeLoginCallback(search = window.location.search) {
     throw new Error("Security check failed: OAuth state mismatch.");
   }
 
-  const effectiveRedirectUri = pkceData.redirect_uri || REDIRECT_URI;
   const response = await fetch(HUB_TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
+      grant_type: "authorization_code",
       code,
       code_verifier: pkceData.code_verifier,
-      redirect_uri: effectiveRedirectUri,
+      redirect_uri: pkceData.redirect_uri,
+      client_id: SITE_ID,
     }),
   });
 
@@ -316,14 +342,21 @@ export async function completeLoginCallback(search = window.location.search) {
   }
 
   if (!response.ok) {
-    const serverMsg = payload?.error_description || payload?.message || payload?.error || "";
+    const errorCode = payload?.error ? String(payload.error) : "";
+    const errorDesc = payload?.error_description || payload?.message || "";
+    console.error("Hub token exchange failed:", { status: response.status, error: errorCode, error_description: errorDesc, payload });
+    if (errorCode || errorDesc) {
+      const detail = errorCode && errorDesc && errorDesc !== errorCode
+        ? `${errorCode} — ${errorDesc}`
+        : (errorCode || errorDesc);
+      throw new Error(`Hub token exchange failed (${response.status}): ${detail}`);
+    }
     if (response.status === 403) {
       throw new Error(
-        serverMsg ||
         `Hub rejected the token exchange (403). Make sure "${SITE_ID}" and origin "${window.location.origin}" are allow-listed in the hub.`
       );
     }
-    throw new Error(serverMsg || `Hub token exchange failed (${response.status}).`);
+    throw new Error(`Hub token exchange failed (${response.status}).`);
   }
 
   const siteCustomToken = payload?.site_custom_token || payload?.custom_token || payload?.customToken || "";
@@ -345,12 +378,25 @@ export async function completeLoginCallback(search = window.location.search) {
   };
 }
 
+export function consumeSignedOutNotice() {
+  try {
+    const flag = sessionStorage.getItem(SIGNED_OUT_NOTICE_KEY) === "1";
+    sessionStorage.removeItem(SIGNED_OUT_NOTICE_KEY);
+    return flag;
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Page guard: waits for Firebase Auth persistence hydration and redirects
- * immediately via beginLogin() if `firebase.auth().currentUser` is null.
+ * Page guard: waits for Firebase Auth persistence hydration.
+ * On protected routes (redirect !== false), redirects immediately via beginLogin()
+ * if `auth.currentUser` is null. Pass `{ redirect: false }` on public entry routes
+ * like `/` so the signed-out landing screen can render without auto-redirecting.
  */
-export async function guardProtectedPage() {
+export async function guardProtectedPage(options = {}) {
   if (!auth) return null;
+  const shouldRedirect = options.redirect !== false;
 
   if (typeof auth.authStateReady === "function") {
     await auth.authStateReady();
@@ -363,7 +409,7 @@ export async function guardProtectedPage() {
     });
   }
 
-  if (!auth.currentUser && !signOutInProgress) {
+  if (!auth.currentUser && shouldRedirect && !signOutInProgress) {
     await beginLogin();
     return null;
   }
@@ -374,7 +420,7 @@ export async function guardProtectedPage() {
 /**
  * Signs out of Firebase Auth locally, clears cached hub claims, and either
  * redirects to the central hub logout endpoint (when SIGN_OUT_EVERYWHERE is true)
- * or starts a fresh hub sign-in redirect.
+ * or lands cleanly on the public signed-out homepage (`/`).
  */
 export async function signOutFromBridge(options = {}) {
   const everywhere = typeof options.signOutEverywhere === "boolean"
@@ -383,16 +429,17 @@ export async function signOutFromBridge(options = {}) {
 
   signOutInProgress = true;
   clearHubIdToken();
+  clearRedirectTarget();
 
   try {
     sessionStorage.removeItem(PKCE_STORAGE_KEY);
+    sessionStorage.setItem(SIGNED_OUT_NOTICE_KEY, "1");
   } catch { }
 
-  if (auth) {
-    await signOut(auth);
-  }
-
   if (everywhere) {
+    if (auth) {
+      await signOut(auth);
+    }
     const returnUrl = options.returnTo || `${window.location.origin}/`;
     const logoutUrl = new URL(HUB_LOGOUT_URL);
     logoutUrl.searchParams.set(HUB_LOGOUT_RETURN_PARAM, returnUrl);
@@ -400,7 +447,17 @@ export async function signOutFromBridge(options = {}) {
     return;
   }
 
+  const landingPath = window.location.pathname && !isAuthCallbackPath(window.location.pathname)
+    ? window.location.pathname
+    : "/";
+  if (window.location.hash || window.location.search) {
+    window.history.replaceState(null, "", landingPath);
+  }
+
+  if (auth) {
+    await signOut(auth);
+  }
+
   signOutInProgress = false;
-  await beginLogin({ returnTo: options.returnTo || "/#/home" });
 }
 

@@ -487,6 +487,99 @@
   border: 1px solid rgba(239, 68, 68, 0.18);
   font-size: 10px;
   line-height: 1.5;
+  margin-bottom: 14px;
+}
+
+.hub-signin-btn {
+  width: 100%;
+  min-height: 54px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 20px;
+  border-radius: var(--radius-pill);
+  border: 0;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow: 0 10px 26px rgba(255, 79, 24, 0.34);
+  transition: transform var(--speed-fast) var(--ease-out), box-shadow var(--speed-fast) ease, background var(--speed-fast) ease;
+}
+
+.hub-signin-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 32px rgba(255, 79, 24, 0.42);
+}
+
+.hub-signin-btn:active {
+  transform: scale(0.985);
+}
+
+.hub-secondary-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hub-secondary-btn {
+  width: 100%;
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background var(--speed-fast) ease, border-color var(--speed-fast) ease, transform var(--speed-fast) var(--ease-out);
+}
+
+.hub-secondary-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.24);
+  transform: translateY(-1px);
+}
+
+.hub-note {
+  margin-top: 18px;
+  text-align: center;
+  color: var(--text-on-dark-muted);
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+.hub-note strong {
+  color: rgba(255, 255, 255, 0.88);
+  font-weight: 600;
+}
+
+.hub-footer-links {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: rgba(255, 255, 255, 0.36);
+  font-size: 10px;
+}
+
+.hub-footer-link {
+  color: rgba(255, 255, 255, 0.56);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-size: 10px;
+}
+
+.hub-footer-link:hover {
+  color: #ffffff;
 }
 
 @media (min-width: 900px) {
