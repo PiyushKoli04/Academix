@@ -2,10 +2,16 @@ import { auth, isFirebaseConfigured } from "./firebase.js";
 import {
   HUB_ORIGIN,
   beginLogin,
+  confirmActiveSession,
   consumeSignedOutNotice,
+  consumeSwitchAccountAction,
   getHubUserClaims,
+  getLastAccount,
   guardProtectedPage,
+  isSessionConfirmed,
   isSignOutInProgress,
+  saveLastAccount,
+  switchAccount,
 } from "./auth-bridge.js";
 import {
   ensureUserDocument,
@@ -129,6 +135,16 @@ function isPublicEntryRoute(path) {
 
 async function bootstrap() {
   captureRedirectTarget();
+  if (consumeSwitchAccountAction()) {
+    try {
+      await beginLogin({ returnTo: "/#/home", prompt: "select_account" });
+      return;
+    } catch (error) {
+      console.error(error);
+      renderFatalError(error);
+      return;
+    }
+  }
   const initialRoute = parseRoute();
   const shouldAutoRedirect = !isPublicEntryRoute(initialRoute.path);
   try {
@@ -205,7 +221,7 @@ async function handleAuthState(user) {
     activeOnboardingSheet = null;
     const route = parseRoute();
     if (isPublicEntryRoute(route.path) || isSignOutInProgress()) {
-      renderSignedOutLanding(root);
+      renderSignedOutLanding(root, { existingAccount: getLastAccount() });
       if (consumeSignedOutNotice()) {
         toast("You’ve been signed out of Academix.", { type: "info" });
       }
@@ -218,6 +234,29 @@ async function handleAuthState(user) {
   state.user = user;
   const hubClaims = getHubUserClaims();
   state.hubClaims = hubClaims;
+
+  // On fresh visits to `/` with an existing session, ask whether to continue or switch accounts.
+  const entryRoute = parseRoute();
+  if (isPublicEntryRoute(entryRoute.path)
+    && !isDeepLinkHash(location.hash)
+    && !peekRedirectTarget()
+    && !isSessionConfirmed(user.uid)) {
+    const remembered = getLastAccount();
+    const sameAccount = remembered && (!remembered.uid || remembered.uid === user.uid);
+    const existingEmail = hubClaims?.email || user.email || (sameAccount ? remembered.email : "") || "";
+    const existingName = hubClaims?.name || user.displayName || (sameAccount ? remembered.name : "") || existingEmail.split("@")[0] || "Student";
+    const existingPhoto = hubClaims?.picture || user.photoURL || (sameAccount ? remembered.photoURL : "") || "";
+    const existingAccount = {
+      uid: user.uid,
+      name: existingName,
+      email: existingEmail,
+      photoURL: existingPhoto,
+      syntaxId: hubClaims?.syntaxId || (sameAccount ? remembered.syntaxId : "") || "",
+    };
+    state.authResolved = true;
+    renderSignedOutLanding(root, { activeUser: user, existingAccount });
+    return;
+  }
 
   // Pre-fill UI shell immediately from cached id_token claims before Firestore finishes loading.
   const prefillRoute = parseRoute();
@@ -258,6 +297,14 @@ async function handleAuthState(user) {
     state.contributors = contributors;
     state.settings = settings;
     state.years = years;
+    confirmActiveSession(user.uid);
+    saveLastAccount({
+      uid: user.uid,
+      name: profile.name || hubClaims?.name || user.displayName || "",
+      email: profile.email || hubClaims?.email || user.email || "",
+      photoURL: profile.photoURL || hubClaims?.picture || user.photoURL || "",
+      syntaxId: profile.syntaxId || hubClaims?.syntaxId || "",
+    });
 
     ensureValidSelection();
     settingsUnsubscribe = subscribeSettings((nextSettings) => {
@@ -608,7 +655,17 @@ function renderShell(active) {
   `;
 }
 
-function renderSignedOutLanding(target) {
+function renderSignedOutLanding(target, options = {}) {
+  const activeUser = options.activeUser || null;
+  const existingAccount = options.existingAccount || null;
+  const hasExisting = Boolean(existingAccount && (existingAccount.name || existingAccount.email || existingAccount.uid));
+  const accountName = existingAccount?.name || existingAccount?.email?.split("@")[0] || "Student";
+  const accountEmail = existingAccount?.email || "";
+  const firstName = String(accountName).trim().split(/\s+/)[0] || "";
+  const continueLabel = firstName && firstName !== "Student"
+    ? `Continue as ${firstName}`
+    : "Continue with existing account";
+
   document.body.dataset.page = "auth";
   const hubHost = (() => {
     try {
@@ -656,19 +713,34 @@ function renderSignedOutLanding(target) {
         <section class="auth-card" aria-label="Academix access">
           <div class="auth-card__top">
             <div>
-              <h2 class="auth-card__title"><span class="fw-regular">Ready to</span> <strong>study?</strong></h2>
-              <p class="auth-card__subtitle">Sign in through the Syntax Syndicate hub to open your personalized library, bookmarks, and progress.</p>
+              <h2 class="auth-card__title">${hasExisting ? '<span class="fw-regular">Welcome</span> <strong>back.</strong>' : '<span class="fw-regular">Ready to</span> <strong>study?</strong>'}</h2>
+              <p class="auth-card__subtitle">${hasExisting
+                ? "Continue with this existing account or select a new account on Syntax Syndicate."
+                : "Sign in through the Syntax Syndicate hub to open your personalized library, bookmarks, and progress."}</p>
             </div>
             <span class="auth-card__badge">${icon("sparkles")}</span>
           </div>
+
+          ${hasExisting ? `<div class="welcome-account">
+            ${avatarHTML({ name: accountName, photoURL: existingAccount.photoURL || "" }, { size: "md" })}
+            <div class="welcome-account__copy">
+              <p class="welcome-account__name">${escapeHtml(accountName)}</p>
+              ${accountEmail ? `<p class="welcome-account__email">${escapeHtml(accountEmail)}</p>` : ""}
+            </div>
+          </div>` : ""}
 
           <p class="auth-error" id="hub-auth-error" role="alert" hidden></p>
 
           <button class="hub-signin-btn" type="button" id="hub-signin-btn">
             ${icon("shield-check")}
-            <span>Sign in via Syntax Syndicate</span>
+            <span>${hasExisting ? escapeHtml(continueLabel) : "Sign in via Syntax Syndicate"}</span>
             ${icon("arrow-right", "icon--sm")}
           </button>
+
+          ${hasExisting ? `<button class="hub-switch-btn" type="button" id="hub-switch-btn">
+            ${icon("refresh-cw", "icon--sm")}
+            <span>Select a new account</span>
+          </button>` : ""}
 
           <div class="auth-divider">OR EXPLORE PUBLICLY</div>
 
@@ -696,24 +768,54 @@ function renderSignedOutLanding(target) {
   `;
 
   const signInBtn = target.querySelector("#hub-signin-btn");
+  const switchBtn = target.querySelector("#hub-switch-btn");
   const errorEl = target.querySelector("#hub-auth-error");
+
+  const showLandingError = (error, fallback) => {
+    if (errorEl) {
+      errorEl.textContent = error?.message || fallback;
+      errorEl.hidden = false;
+    } else {
+      toast(error?.message || fallback, { type: "error" });
+    }
+  };
 
   signInBtn?.addEventListener("click", async () => {
     if (errorEl) {
       errorEl.hidden = true;
       errorEl.textContent = "";
     }
+    if (activeUser) {
+      confirmActiveSession(activeUser.uid);
+      setButtonLoading(signInBtn, true, "Opening your notes");
+      try {
+        await handleAuthState(activeUser);
+      } catch (error) {
+        setButtonLoading(signInBtn, false);
+        showLandingError(error, "Could not open your session.");
+      }
+      return;
+    }
     setButtonLoading(signInBtn, true, "Redirecting to hub");
     try {
       await beginLogin();
     } catch (error) {
       setButtonLoading(signInBtn, false);
-      if (errorEl) {
-        errorEl.textContent = error?.message || "Could not start Syntax Syndicate sign-in.";
-        errorEl.hidden = false;
-      } else {
-        toast(error?.message || "Could not start Syntax Syndicate sign-in.", { type: "error" });
-      }
+      showLandingError(error, "Could not start Syntax Syndicate sign-in.");
+    }
+  });
+
+  switchBtn?.addEventListener("click", async () => {
+    if (errorEl) {
+      errorEl.hidden = true;
+      errorEl.textContent = "";
+    }
+    setButtonLoading(switchBtn, true, "Opening Syntax Syndicate");
+    try {
+      await switchAccount({ returnTo: "/#/home" });
+    } catch (error) {
+      setButtonLoading(switchBtn, false);
+      showLandingError(error, "Could not switch accounts.");
     }
   });
 

@@ -36,10 +36,18 @@ export const HUB_LOGOUT_URL = `${HUB_ORIGIN}/oauth/logout`;
 export const SIGN_OUT_EVERYWHERE = false;
 export const HUB_LOGOUT_RETURN_PARAM = "redirect_uri";
 
+// When switching accounts, redirect through HUB_LOGOUT_URL first so the central
+// hub clears its session cookie instead of auto-reusing the previous account.
+// Set to false if the hub honors prompt=select_account directly.
+export const SWITCH_ACCOUNT_VIA_LOGOUT = true;
+
 const STATE_PATTERN = /^[A-Za-z0-9._~-]{6,128}$/;
 const PKCE_STORAGE_KEY = "academix:oauth:pkce";
 const ID_TOKEN_KEY = "academix:hub:id-token";
+const LAST_ACCOUNT_KEY = "academix:last-account";
+const SESSION_CONFIRMED_KEY = "academix:session-confirmed";
 const SIGNED_OUT_NOTICE_KEY = "academix:signed-out-notice";
+const SWITCH_ACTION_KEY = "academix:switching-account";
 
 function isAuthCallbackPath(pathname) {
   const normalized = String(pathname || "").replace(/\/+$/, "");
@@ -233,6 +241,82 @@ export function isSignOutInProgress() {
   return signOutInProgress;
 }
 
+export function saveLastAccount(info = {}) {
+  if (!info || (!info.uid && !info.email && !info.name)) return;
+  const record = {
+    uid: String(info.uid || ""),
+    name: String(info.name || "").trim().slice(0, 120),
+    email: String(info.email || "").trim().slice(0, 200),
+    photoURL: String(info.photoURL || "").trim().slice(0, 2048),
+    syntaxId: String(info.syntaxId || "").trim().slice(0, 120),
+    savedAt: Date.now(),
+  };
+  try {
+    localStorage.setItem(LAST_ACCOUNT_KEY, JSON.stringify(record));
+  } catch { }
+}
+
+export function getLastAccount() {
+  try {
+    const raw = localStorage.getItem(LAST_ACCOUNT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    if (!parsed.uid && !parsed.email && !parsed.name) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function clearLastAccount() {
+  try {
+    localStorage.removeItem(LAST_ACCOUNT_KEY);
+  } catch { }
+}
+
+export function confirmActiveSession(uid) {
+  if (!uid) return;
+  try {
+    sessionStorage.setItem(SESSION_CONFIRMED_KEY, String(uid));
+  } catch { }
+}
+
+export function isSessionConfirmed(uid) {
+  if (!uid) return false;
+  try {
+    return sessionStorage.getItem(SESSION_CONFIRMED_KEY) === String(uid);
+  } catch {
+    return false;
+  }
+}
+
+export function clearSessionConfirmation() {
+  try {
+    sessionStorage.removeItem(SESSION_CONFIRMED_KEY);
+  } catch { }
+}
+
+/**
+ * Checks if the Hub bounced back to `/?action=login` after clearing its session
+ * cookie during an account switch. Clears the query param so Back/Refresh never loops.
+ */
+export function consumeSwitchAccountAction() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const isSwitchReturn = params.get("action") === "login";
+    if (!isSwitchReturn) return false;
+    params.delete("action");
+    const nextSearch = params.toString();
+    const cleanUrl = `${window.location.pathname || "/"}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash || ""}`;
+    window.history.replaceState(null, "", cleanUrl);
+    sessionStorage.removeItem(SWITCH_ACTION_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Starts the central hub OAuth + PKCE login flow and redirects away immediately.
  */
@@ -270,6 +354,9 @@ export async function beginLogin(options = {}) {
     authorizeUrl.searchParams.set("state", state);
     authorizeUrl.searchParams.set("code_challenge", code_challenge);
     authorizeUrl.searchParams.set("code_challenge_method", code_challenge_method);
+    if (options.prompt) {
+      authorizeUrl.searchParams.set("prompt", String(options.prompt));
+    }
 
     window.location.replace(authorizeUrl.toString());
   } catch (error) {
@@ -368,6 +455,14 @@ export async function completeLoginCallback(search = window.location.search) {
 
   const claims = idToken ? storeHubIdToken(idToken) : null;
   const credential = await signInWithCustomToken(auth, siteCustomToken);
+  confirmActiveSession(credential.user.uid);
+  saveLastAccount({
+    uid: credential.user.uid,
+    name: claims?.name || credential.user.displayName || "",
+    email: claims?.email || credential.user.email || "",
+    photoURL: claims?.picture || credential.user.photoURL || "",
+    syntaxId: claims?.syntaxId || "",
+  });
   const returnTo = sanitizeSafeReturnUrl(pkceData.return_to || resolveReturnTarget());
 
   return {
@@ -418,6 +513,44 @@ export async function guardProtectedPage(options = {}) {
 }
 
 /**
+ * Clears the local Academix session (and the remembered account hint) and sends
+ * the user to the main Syntax Syndicate platform to sign in with a new account.
+ */
+export async function switchAccount(options = {}) {
+  signOutInProgress = true;
+  clearHubIdToken();
+  clearLastAccount();
+  clearSessionConfirmation();
+  clearRedirectTarget();
+
+  try {
+    sessionStorage.removeItem(PKCE_STORAGE_KEY);
+    sessionStorage.removeItem(SIGNED_OUT_NOTICE_KEY);
+  } catch { }
+
+  if (auth?.currentUser) {
+    await signOut(auth);
+  }
+
+  if (SWITCH_ACCOUNT_VIA_LOGOUT) {
+    try {
+      sessionStorage.setItem(SWITCH_ACTION_KEY, "1");
+    } catch { }
+    const returnUrl = `${window.location.origin}/?action=login`;
+    const logoutUrl = new URL(HUB_LOGOUT_URL);
+    logoutUrl.searchParams.set(HUB_LOGOUT_RETURN_PARAM, returnUrl);
+    window.location.replace(logoutUrl.toString());
+    return;
+  }
+
+  signOutInProgress = false;
+  await beginLogin({
+    returnTo: options.returnTo || "/#/home",
+    prompt: "select_account",
+  });
+}
+
+/**
  * Signs out of Firebase Auth locally, clears cached hub claims, and either
  * redirects to the central hub logout endpoint (when SIGN_OUT_EVERYWHERE is true)
  * or lands cleanly on the public signed-out homepage (`/`).
@@ -429,6 +562,7 @@ export async function signOutFromBridge(options = {}) {
 
   signOutInProgress = true;
   clearHubIdToken();
+  clearSessionConfirmation();
   clearRedirectTarget();
 
   try {
@@ -437,6 +571,7 @@ export async function signOutFromBridge(options = {}) {
   } catch { }
 
   if (everywhere) {
+    clearLastAccount();
     if (auth) {
       await signOut(auth);
     }

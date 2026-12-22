@@ -19,4 +19,5 @@ migration-export/
 *service-account*.json
 .env
 .env.*
+.firebase/
 

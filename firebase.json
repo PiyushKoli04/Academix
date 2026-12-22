@@ -1,0 +1,64 @@
+{
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      ".firebaserc",
+      ".gitignore",
+      ".git/**",
+      ".git",
+      ".github/**",
+      ".github",
+      ".firebase/**",
+      ".firebase",
+      ".gradle/**",
+      ".gradle",
+      ".env",
+      ".env.*",
+      "**/.*",
+      "**/.*/**",
+      "**/node_modules/**",
+      "migration-export/**",
+      "app/**",
+      "android/**",
+      "seo/**",
+      "build/**",
+      "firestore.rules",
+      "firestore.indexes.json",
+      "*.gradle",
+      "gradle.properties",
+      "*.keystore",
+      "*.jks",
+      "*-firebase-adminsdk-*.json",
+      "*service-account*.json",
+      "CNAME",
+      "SEO_IMPLEMENTATION.md"
+    ],
+    "rewrites": [
+      {
+        "source": "/auth/sso/callback",
+        "destination": "/auth/callback.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "/auth/sso/callback",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-store" }
+        ]
+      },
+      {
+        "source": "/auth/callback.html",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-store" }
+        ]
+      },
+      {
+        "source": "/sw.js",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-cache" }
+        ]
+      }
+    ]
+  }
+}

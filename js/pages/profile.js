@@ -2,7 +2,7 @@ import {
   signOutUser,
   updateOwnProfile,
 } from "../auth.js";
-import { HUB_ORIGIN, getHubUserClaims } from "../auth-bridge.js";
+import { HUB_ORIGIN, getHubUserClaims, switchAccount } from "../auth-bridge.js";
 import { fetchMyContributions } from "../db.js";
 import { openLegalSheet } from "../legal.js";
 import {
@@ -355,11 +355,19 @@ export function renderProfile(root, context = {}) {
                   <span class="profile-menu__value">${escapeHtml(formatDate(profile.createdAt))}</span>
                 </div>
               </div>
+              <button class="profile-menu__item" type="button" id="profile-switch-account">
+                <span class="profile-menu__icon">${icon("refresh-cw")}</span>
+                <div class="profile-menu__copy">
+                  <span class="profile-menu__label">Switch account</span>
+                  <span class="profile-menu__value">Sign in with a new account on Syntax Syndicate</span>
+                </div>
+                <span class="profile-menu__chevron">${icon("chevron-right")}</span>
+              </button>
               <button class="profile-menu__item" type="button" id="profile-signout">
                 <span class="profile-menu__icon" style="color:var(--red);background:var(--red-soft)">${icon("log-out")}</span>
                 <div class="profile-menu__copy">
                   <span class="profile-menu__label" style="color:var(--red)">Sign out</span>
-                  <span class="profile-menu__value">Use a different account</span>
+                  <span class="profile-menu__value">Return to the welcome screen</span>
                 </div>
                 <span class="profile-menu__chevron">${icon("chevron-right")}</span>
               </button>
@@ -395,6 +403,15 @@ export function renderProfile(root, context = {}) {
     const iconEl = root.querySelector("#setting-dark-theme-icon");
     if (statusEl) statusEl.textContent = enabled ? "Enabled · Coal Black mode" : "Disabled · Light mode";
     if (iconEl) iconEl.innerHTML = icon(enabled ? "moon" : "sun");
+  });
+
+  root.querySelector("#profile-switch-account")?.addEventListener("click", async () => {
+    const confirmed = await confirmDialog({
+      title: "Switch to a new account?",
+      message: "You’ll be taken to Syntax Syndicate to sign in with a different account.",
+      confirmText: "Switch account",
+    });
+    if (confirmed) await switchAccount({ returnTo: "/#/home" });
   });
 
   root.querySelector("#profile-signout")?.addEventListener("click", async () => {
