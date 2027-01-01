@@ -1,6 +1,8 @@
-# Setup, Configuration & Deployment
+# Setup & Deployment Overview
 
-Step-by-step instructions to run, configure, build, and deploy **Academix** (Web PWA, Firebase backend, Google Drive uploader, Android APK, and programmatic SEO).
+General instructions for previewing **Academix** locally and working with the static catalog tooling.
+
+> **Security note:** Never commit API secrets, service account credentials, private keystores, or environment files to a public repository. Keep all sensitive configuration outside version control.
 
 ---
 
@@ -8,134 +10,63 @@ Step-by-step instructions to run, configure, build, and deploy **Academix** (Web
 
 | Tool | Needed For |
 | :--- | :--- |
-| **Modern Browser** | Running the zero-build ES-module web app |
-| **Local HTTP Server** (`npx serve` / Python / Firebase Hosting Emulator) | Serving ES modules over `http://localhost` (required for Web Crypto PKCE) |
-| **Firebase CLI** (`npm i -g firebase-tools`) | Deploying Hosting, Firestore rules, and composite indexes |
-| **Node.js 18+ (20 recommended)** | Running `seo/generate.js` and `seo/validate.js` |
-| **Java 17 + Gradle 8.7** | Optional local Android APK builds (automated in GitHub Actions) |
+| **Modern Web Browser** | Viewing the web app |
+| **Local HTTP Server** (`npx serve` or Python) | Serving ES modules locally |
+| **Node.js 18+** | Running the static catalog generator and validator |
+| **Java 17 & Gradle** | Optional local Android builds |
 
 ---
 
-## 2. Firebase Configuration
+## 2. Local Preview
 
-1. Open your Firebase project (`academix-a4755` in [`.firebaserc`](../.firebaserc)).
-2. Create or verify **firebase.config.js** exports:
-   - `firebaseConfig` (`apiKey`, `authDomain`, `projectId`, `appId`, etc.)
-   - `appConfig.driveUpload.clientId` (OAuth 2.0 Web Client ID for Google Drive `drive.file` uploads)
-3. Deploy Firestore rules and composite indexes:
+The frontend uses native ES modules with no bundler required:
 
 ```bash
-firebase deploy --only firestore:rules,firestore:indexes
-```
+# Clone the repository
+git clone https://github.com/PiyushKoli04/Academix.git
+cd Academix
 
-### Granting Admin Access
-
-Every new user is automatically provisioned with `role: "user"` and `blocked: false` in `users/{uid}`. To promote an administrator, edit that document in the Firebase Console and set:
-
-```json
-{ "role": "admin" }
-```
-
----
-
-## 3. Running Locally
-
-```bash
-# Option A: Simple static server (UI inspection)
+# Serve locally
+npx serve . -l 5500
+# or
 python -m http.server 5500
-
-# Option B: Firebase Hosting emulator (recommended — applies /auth/sso/callback rewrite & headers)
-firebase emulators:start --only hosting
 ```
 
-When served from `localhost` or `127.0.0.1`, [`js/auth-bridge.js`](../js/auth-bridge.js) automatically targets:
-
-- `HUB_ORIGIN`: `http://localhost:3000`
-- `REDIRECT_URI`: `${window.location.origin}/auth/sso/callback`
+Open `http://localhost:5500` in your browser.
 
 ---
 
-## 4. Deploying the Web App & PWA
+## 3. Static Catalog Tooling (`seo/`)
 
-```bash
-# Deploy Hosting (includes rewrites and no-store auth headers from firebase.json)
-firebase deploy --only hosting
-```
-
-### Release Checklist Before Deploying
-
-1. If you modified cached app shell files (`js/`, `css/`, `index.html`, `sw.js`), bump `CACHE_VERSION` in [`sw.js`](../sw.js).
-2. If you modified `auth/callback.js` or `js/auth-bridge.js`, bump the `?v=` query parameter in [`auth/callback.html`](../auth/callback.html) and [`auth/callback.js`](../auth/callback.js).
-3. Run quick syntax & config checks:
-   ```bash
-   node --check js/app.js
-   node --check js/auth-bridge.js
-   node --check auth/callback.js
-   node --check sw.js
-   node -e "JSON.parse(require('fs').readFileSync('firebase.json','utf8')); console.log('firebase.json OK')"
-   ```
-4. After deploying, hard-refresh once (`Ctrl+Shift+R`) to activate the new Service Worker immediately.
-
----
-
-## 5. Google Drive Uploader Setup
-
-Student PDF contributions use Google Identity Services (`https://accounts.google.com/gsi/client`) with the narrow **`https://www.googleapis.com/auth/drive.file`** scope:
-
-1. In Google Cloud Console, enable the **Google Drive API**.
-2. Create an **OAuth 2.0 Web Client ID** and add authorized JavaScript origins:
-   - `https://academix.syntaxsyndicate.co.in`
-   - `http://localhost:5500` (if testing locally)
-3. Set the client ID in `firebase.config.js` under `appConfig.driveUpload.clientId`.
-4. Note: Native Android Drive authorization delegates to [`app-login.html`](../app-login.html) in the system browser and returns via the `academix://auth` deep link.
-
----
-
-## 6. Android APK Build & Signing
-
-The GitHub Actions workflow [`.github/workflows/build-apk.yml`](../.github/workflows/build-apk.yml) automatically builds `app/build/outputs/apk/debug/app-debug.apk` and uploads it as the **`Academix-apk`** artifact on every push to `main`/`master` (excluding SEO-only commits).
-
-### Optional Custom Signing Secrets
-
-Add these in **GitHub Repository Settings → Secrets and variables → Actions** to sign APKs with a consistent keystore:
-
-| Secret Name | Description |
-| :--- | :--- |
-| `ANDROID_KEYSTORE_BASE64` | Base64-encoded contents of `academix.keystore` |
-| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
-| `ANDROID_KEY_ALIAS` | Signing key alias |
-| `ANDROID_KEY_PASSWORD` | Key password (defaults to keystore password if omitted) |
-
-### Local Gradle Build
-
-```bash
-gradle assembleDebug --no-daemon
-```
-
-> Never commit raw `.keystore`, `.jks`, or `keystore.properties` credentials to public repositories.
-
----
-
-## 7. Programmatic SEO Pipeline
-
-Static pages under `/notes/`, `sitemap.xml`, and `robots.txt` are generated by [`seo/generate.js`](../seo/generate.js) and verified by [`seo/validate.js`](../seo/validate.js).
+Public subject and branch pages under `notes/`, along with `sitemap.xml` and `robots.txt`, are generated from catalog data and validated automatically:
 
 ```bash
 cd seo
 npm install
 
-# Generate from live Firestore (Service Account JSON)
-FIREBASE_SERVICE_ACCOUNT='{"type":"service_account",...}' node generate.js
-
-# Or from Firebase Auth credentials
-FIREBASE_SEO_EMAIL="seo-reader@example.com" FIREBASE_SEO_PASSWORD="..." node generate.js
-
-# Or from an Admin Dashboard exported snapshot
+# Generate from an exported catalog JSON file
 node generate.js --input path/to/catalog.json
 
-# Validate generated HTML, JSON-LD, sitemap.xml, and robots.txt
+# Validate generated pages, sitemap, and crawler directives
 node validate.js
 ```
 
-For GitHub Actions secrets (`FIREBASE_SERVICE_ACCOUNT`, `FIREBASE_SEO_EMAIL`, `FIREBASE_SEO_PASSWORD`), webhook triggers, and Google Search Console setup, see [`SEO_IMPLEMENTATION.md`](../SEO_IMPLEMENTATION.md).
+---
 
+## 4. Basic Checks Before Publishing
+
+```bash
+# Check syntax of key scripts
+node --check js/app.js
+node --check sw.js
+```
+
+When updating static assets cached by the service worker, bump the cache version in [`sw.js`](../sw.js) so returning visitors pick up the latest version cleanly.
+
+---
+
+## 5. Automated Workflows
+
+The repository includes automated workflows for:
+- **Static catalog synchronization** — refreshes generated pages under `notes/`, `sitemap.xml`, and `robots.txt`, then validates output quality.
+- **Android build packaging** — compiles the companion Android app into an installable build artifact.
