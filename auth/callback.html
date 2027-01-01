@@ -30,20 +30,29 @@
     :root {
       --bg: #F2F4F7;
       --surface: #FFFFFF;
+      --surface-elevated: #F8F9FB;
       --ink: #141517;
       --muted: #5A5E66;
       --line: #E4E7EC;
+      --line-strong: #D0D5DD;
       --accent: #FF4F18;
+      --accent-hover: #E94613;
+      --accent-ink: #FFFFFF;
       --danger: #D92D20;
       --danger-soft: rgba(217, 45, 32, 0.1);
+      --avatar-ring: rgba(20, 21, 23, 0.1);
     }
     html[data-theme="dark"] {
-      --bg: #141517;
-      --surface: #1C1E22;
+      --bg: #0D0E11;
+      --surface: #15171A;
+      --surface-elevated: #1D2025;
       --ink: #FFFFFF;
-      --muted: #9CA3AF;
+      --muted: #9BA3AF;
       --line: rgba(255, 255, 255, 0.1);
+      --line-strong: rgba(255, 255, 255, 0.18);
+      --accent-ink: #FFFFFF;
       --danger-soft: rgba(248, 113, 113, 0.14);
+      --avatar-ring: rgba(255, 255, 255, 0.92);
     }
     body {
       min-height: 100vh;
@@ -57,13 +66,17 @@
       -webkit-font-smoothing: antialiased;
     }
     .cb-card {
-      width: min(100%, 420px);
+      width: min(100%, 440px);
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: 28px;
-      padding: 32px 26px;
+      padding: 32px 28px;
       text-align: center;
-      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.08);
+      box-shadow: 0 20px 56px rgba(0, 0, 0, 0.14);
+    }
+    .cb-card.is-confirm {
+      text-align: left;
+      padding: 36px 32px 30px;
     }
     .cb-logo {
       width: 64px;
@@ -83,17 +96,107 @@
       animation: cb-spin 0.8s linear infinite;
     }
     @keyframes cb-spin { to { transform: rotate(360deg); } }
+    .cb-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .cb-eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
     .cb-title {
       font-size: 1.25rem;
       font-weight: 700;
       letter-spacing: -0.03em;
       margin-bottom: 8px;
     }
+    .cb-title--lg {
+      font-size: 1.65rem;
+      line-height: 1.18;
+      margin-bottom: 10px;
+    }
     .cb-status {
       font-size: 0.94rem;
       color: var(--muted);
       line-height: 1.55;
       word-break: break-word;
+    }
+    .cb-account {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 24px;
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--line);
+    }
+    .cb-avatar {
+      position: relative;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #FF7A18, #FF4F18);
+      color: #FFFFFF;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      box-shadow: 0 0 0 2px var(--avatar-ring);
+    }
+    .cb-avatar img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .cb-account-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .cb-account-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .cb-account-name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cb-verified {
+      width: 17px;
+      height: 17px;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .cb-account-email {
+      margin-top: 2px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .cb-error-box {
       margin-top: 16px;
@@ -111,43 +214,154 @@
       flex-direction: column;
       gap: 10px;
     }
+    .cb-confirm-actions {
+      margin-top: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
     .cb-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 8px;
       width: 100%;
+      min-height: 50px;
       padding: 13px 18px;
       border-radius: 999px;
-      border: 1px solid var(--line);
+      border: 1px solid var(--line-strong);
       font: inherit;
-      font-size: 0.94rem;
+      font-size: 0.95rem;
       font-weight: 600;
       text-decoration: none;
       cursor: pointer;
       background: transparent;
       color: var(--ink);
+      transition: background 140ms ease, border-color 140ms ease, transform 120ms ease, opacity 140ms ease;
+    }
+    .cb-btn:hover:not(:disabled) {
+      background: rgba(127, 127, 127, 0.08);
+      border-color: var(--muted);
+    }
+    .cb-btn:active:not(:disabled) {
+      transform: scale(0.988);
     }
     .cb-btn--primary {
       background: var(--accent);
       border-color: var(--accent);
-      color: #FFFFFF;
+      color: var(--accent-ink);
+    }
+    .cb-btn--primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
     }
     .cb-btn:disabled {
       opacity: 0.65;
       cursor: wait;
     }
+    .cb-btn-spinner {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      animation: cb-spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+    .cb-cancel-wrap {
+      margin-top: 18px;
+      text-align: center;
+    }
+    .cb-cancel {
+      background: none;
+      border: 0;
+      padding: 6px 10px;
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      border-radius: 8px;
+      transition: color 140ms ease;
+    }
+    .cb-cancel:hover:not(:disabled) {
+      color: var(--ink);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .cb-cancel:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    @media (max-width: 420px) {
+      .cb-card.is-confirm {
+        padding: 28px 22px 24px;
+      }
+      .cb-title--lg {
+        font-size: 1.48rem;
+      }
+    }
   </style>
 </head>
 <body>
-  <main class="cb-card" aria-live="polite">
-    <img class="cb-logo" src="/icons/logo.png" alt="Academix" width="64" height="64" />
-    <div class="cb-spinner" id="cb-spinner" role="status" aria-label="Signing you in"></div>
-    <h1 class="cb-title" id="cb-title">Completing sign-in…</h1>
-    <p class="cb-status" id="cb-status">Verifying your Syntax Syndicate session with Academix.</p>
-    <div class="cb-error-box" id="cb-error" role="alert" hidden></div>
-    <div class="cb-actions" id="cb-actions" hidden>
-      <button class="cb-btn cb-btn--primary" type="button" id="cb-retry">Try signing in again</button>
-      <a class="cb-btn" href="/">Back to Academix</a>
+  <main class="cb-card" id="cb-card" aria-live="polite">
+    <div id="cb-status-view">
+      <img class="cb-logo" src="/icons/logo.png" alt="Academix" width="64" height="64" />
+      <div class="cb-spinner" id="cb-spinner" role="status" aria-label="Signing you in"></div>
+      <h1 class="cb-title" id="cb-title">Completing sign-in…</h1>
+      <p class="cb-status" id="cb-status">Verifying your Syntax Syndicate session with Academix.</p>
+      <div class="cb-error-box" id="cb-error" role="alert" hidden></div>
+      <div class="cb-actions" id="cb-actions" hidden>
+        <button class="cb-btn cb-btn--primary" type="button" id="cb-retry">Try signing in again</button>
+        <a class="cb-btn" href="/">Back to Academix</a>
+      </div>
+    </div>
+
+    <div id="cb-confirm-view" hidden>
+      <div class="cb-eyebrow">
+        <span class="cb-eyebrow-dot" aria-hidden="true"></span>
+        <span>Syntax Accounts</span>
+      </div>
+      <h1 class="cb-title cb-title--lg">Confirm your account</h1>
+      <p class="cb-status">Check the account below before signing in to Academix.</p>
+
+      <div class="cb-account">
+        <div class="cb-avatar" id="cb-avatar" aria-hidden="true">
+          <span id="cb-avatar-initials">S</span>
+          <img id="cb-avatar-img" alt="" referrerpolicy="no-referrer" hidden />
+        </div>
+        <div class="cb-account-info">
+          <div class="cb-account-name-row">
+            <span class="cb-account-name" id="cb-account-name">Detected account</span>
+            <svg class="cb-verified" id="cb-account-verified" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-label="Verified account">
+              <path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+          <p class="cb-account-email" id="cb-account-email" hidden></p>
+        </div>
+      </div>
+
+      <div class="cb-error-box" id="cb-confirm-error" role="alert" hidden></div>
+
+      <div class="cb-confirm-actions">
+        <button class="cb-btn cb-btn--primary" type="button" id="cb-continue">
+          <span>Continue</span>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+          </svg>
+        </button>
+        <button class="cb-btn" type="button" id="cb-switch">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
+          </svg>
+          <span>Select other account</span>
+        </button>
+      </div>
+
+      <div class="cb-cancel-wrap">
+        <button class="cb-cancel" type="button" id="cb-cancel">Cancel and return home</button>
+      </div>
     </div>
   </main>
 

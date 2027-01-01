@@ -1,4 +1,4 @@
-const CACHE_VERSION = "academix-v38";
+const CACHE_VERSION = "academix-v39";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const FONT_CACHE = `${CACHE_VERSION}-fonts`;
 

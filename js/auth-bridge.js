@@ -366,10 +366,10 @@ export async function beginLogin(options = {}) {
 }
 
 /**
- * Completes the OAuth/PKCE callback: verifies `state`, exchanges `code` at the
- * hub token endpoint, signs into Firebase via custom token, and caches `id_token`.
+ * Exchanges the OAuth/PKCE authorization code for tokens and decodes hub claims
+ * without signing into Firebase Auth or persisting the session yet.
  */
-export async function completeLoginCallback(search = window.location.search) {
+export async function exchangeLoginCallback(search = window.location.search) {
   if (!auth) {
     throw new Error("Firebase is not configured. Check firebase.config.js.");
   }
@@ -453,8 +453,32 @@ export async function completeLoginCallback(search = window.location.search) {
     throw new Error("Hub response did not include site_custom_token.");
   }
 
-  const claims = idToken ? storeHubIdToken(idToken) : null;
-  const credential = await signInWithCustomToken(auth, siteCustomToken);
+  const claims = idToken ? decodeJwtClaims(idToken) : {};
+  const returnTo = sanitizeSafeReturnUrl(pkceData.return_to || resolveReturnTarget());
+
+  return {
+    siteCustomToken,
+    idToken,
+    claims,
+    returnTo,
+  };
+}
+
+/**
+ * Finalizes a pending login returned by `exchangeLoginCallback`: persists the
+ * hub `id_token`, signs into Firebase Auth via custom token, confirms the
+ * session, and remembers the account hint.
+ */
+export async function finalizePendingLogin(pending) {
+  if (!auth) {
+    throw new Error("Firebase is not configured. Check firebase.config.js.");
+  }
+  if (!pending?.siteCustomToken) {
+    throw new Error("Your sign-in confirmation expired. Please try signing in again.");
+  }
+
+  const claims = pending.idToken ? storeHubIdToken(pending.idToken) : (pending.claims || null);
+  const credential = await signInWithCustomToken(auth, pending.siteCustomToken);
   confirmActiveSession(credential.user.uid);
   saveLastAccount({
     uid: credential.user.uid,
@@ -463,14 +487,22 @@ export async function completeLoginCallback(search = window.location.search) {
     photoURL: claims?.picture || credential.user.photoURL || "",
     syntaxId: claims?.syntaxId || "",
   });
-  const returnTo = sanitizeSafeReturnUrl(pkceData.return_to || resolveReturnTarget());
 
   return {
     user: credential.user,
-    idToken,
+    idToken: pending.idToken || "",
     claims,
-    returnTo,
+    returnTo: sanitizeSafeReturnUrl(pending.returnTo || resolveReturnTarget()),
   };
+}
+
+/**
+ * Completes the OAuth/PKCE callback: verifies `state`, exchanges `code` at the
+ * hub token endpoint, signs into Firebase via custom token, and caches `id_token`.
+ */
+export async function completeLoginCallback(search = window.location.search) {
+  const pending = await exchangeLoginCallback(search);
+  return finalizePendingLogin(pending);
 }
 
 export function consumeSignedOutNotice() {
