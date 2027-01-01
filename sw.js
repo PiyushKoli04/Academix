@@ -1,4 +1,4 @@
-const CACHE_VERSION = "academix-v39";
+const CACHE_VERSION = "academix-v40";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const FONT_CACHE = `${CACHE_VERSION}-fonts`;
 
@@ -83,6 +83,9 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin === self.location.origin) {
+    if (url.pathname === "/auth/sso/callback" || url.pathname === "/auth/callback.html" || url.pathname === "/auth/callback.js") {
+      return;
+    }
     if (request.mode === "navigate") {
       const isRootDoc = url.pathname === "/" || url.pathname === "/index.html";
       event.respondWith(networkFirst(request, isRootDoc ? "./index.html" : undefined));

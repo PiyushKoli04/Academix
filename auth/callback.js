@@ -3,7 +3,7 @@ import {
   exchangeLoginCallback,
   finalizePendingLogin,
   switchAccount,
-} from "../js/auth-bridge.js";
+} from "../js/auth-bridge.js?v=2";
 
 const cardEl = document.getElementById("cb-card");
 const statusViewEl = document.getElementById("cb-status-view");
