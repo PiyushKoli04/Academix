@@ -13,8 +13,8 @@ service cloud.firestore {
     function isAdmin() {
       return signedIn()
         && exists(userPath())
-        && get(userPath()).data.role == 'admin'
-        && get(userPath()).data.blocked != true;
+        && get(userPath()).data.get('role', 'user') == 'admin'
+        && get(userPath()).data.get('blocked', false) != true;
     }
 
     function isOwner(userId) {
@@ -23,7 +23,7 @@ service cloud.firestore {
 
     function notBlocked() {
       return signedIn()
-        && (!exists(userPath()) || get(userPath()).data.blocked != true);
+        && (!exists(userPath()) || get(userPath()).data.get('blocked', false) != true);
     }
 
     function onlyChanged(keys) {
@@ -39,8 +39,8 @@ service cloud.firestore {
       allow update: if isAdmin()
         || (isOwner(userId)
           && onlyChanged(['name', 'photoURL', 'yearId', 'branchId', 'bookmarks', 'recentlyViewed', 'completedModules', 'lastLogin', 'email', 'termsAccepted', 'termsAcceptedAt', 'contributorName', 'contributorLink'])
-          && request.resource.data.role == resource.data.role
-          && request.resource.data.blocked == resource.data.blocked);
+          && request.resource.data.get('role', 'user') == resource.data.get('role', 'user')
+          && request.resource.data.get('blocked', false) == resource.data.get('blocked', false));
       allow delete: if isAdmin();
     }
 

@@ -715,7 +715,7 @@ function renderSignedOutLanding(target, options = {}) {
             <div>
               <h2 class="auth-card__title">${hasExisting ? '<span class="fw-regular">Welcome</span> <strong>back.</strong>' : '<span class="fw-regular">Ready to</span> <strong>study?</strong>'}</h2>
               <p class="auth-card__subtitle">${hasExisting
-                ? "Continue with this existing account or select a new account on Syntax Syndicate."
+                ? "Continue with this existing account or change account to sign in on Syntax Syndicate."
                 : "Sign in through the Syntax Syndicate hub to open your personalized library, bookmarks, and progress."}</p>
             </div>
             <span class="auth-card__badge">${icon("sparkles")}</span>
@@ -737,10 +737,10 @@ function renderSignedOutLanding(target, options = {}) {
             ${icon("arrow-right", "icon--sm")}
           </button>
 
-          ${hasExisting ? `<button class="hub-switch-btn" type="button" id="hub-switch-btn">
+          <button class="hub-switch-btn" type="button" id="hub-switch-btn">
             ${icon("refresh-cw", "icon--sm")}
-            <span>Select a new account</span>
-          </button>` : ""}
+            <span>Change account</span>
+          </button>
 
           <div class="auth-divider">OR EXPLORE PUBLICLY</div>
 
